@@ -7,7 +7,7 @@ import type { User } from "@supabase/supabase-js";
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  sendMagicLink: (email: string) => Promise<{ success: boolean; error?: string }>;
+  sendMagicLink: (email: string, name?: string) => Promise<{ success: boolean; error?: string }>;
   signOut: () => Promise<void>;
   isNewUser: boolean;
 }
@@ -61,7 +61,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
     return (): void => subscription.unsubscribe();
   }, []);
 
-  const sendMagicLink = async (email: string): Promise<{ success: boolean; error?: string }> => {
+  const sendMagicLink = async (email: string, name?: string): Promise<{ success: boolean; error?: string }> => {
     try {
       const { error } = await supabase.auth.signInWithOtp({
         email,
@@ -70,6 +70,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
           emailRedirectTo: typeof window !== 'undefined'
             ? `${window.location.origin}/auth/callback`
             : undefined,
+          // Store the name in user metadata if provided
+          data: name ? { full_name: name } : undefined,
         },
       });
 

@@ -41,8 +41,9 @@ export function SidebarNav() {
     }
   };
 
-  // Get user display name from email
-  const userDisplayName = user?.email?.split("@")[0] ?? "Founder";
+  // Get user display name from metadata or fallback to email prefix
+  const userMetadata = user?.user_metadata as { full_name?: string } | undefined;
+  const userDisplayName = userMetadata?.full_name || user?.email?.split("@")[0] || "Founder";
   const userEmail = user?.email ?? "";
 
   return (

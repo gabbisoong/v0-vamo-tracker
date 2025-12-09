@@ -32,10 +32,14 @@ export async function updateUserStats(
   userId: string,
   updates: Partial<Omit<UpdateTables<"user_stats">, "id" | "user_id">>
 ): Promise<UserStats> {
+  // Use upsert to handle case where row doesn't exist yet
+  // (e.g., user created before migration was applied)
   const { data, error } = await supabase
     .from("user_stats")
-    .update(updates)
-    .eq("user_id", userId)
+    .upsert(
+      { user_id: userId, ...updates },
+      { onConflict: "user_id" }
+    )
     .select()
     .single();
 

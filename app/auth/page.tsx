@@ -6,11 +6,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Sparkles, Mail, ArrowRight, CheckCircle } from "lucide-react";
+import { Sparkles, Mail, ArrowRight, CheckCircle, User } from "lucide-react";
 
 export default function AuthPage() {
   const { sendMagicLink } = useAuth();
   const [email, setEmail] = useState("");
+  const [name, setName] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [emailSent, setEmailSent] = useState(false);
@@ -20,7 +21,7 @@ export default function AuthPage() {
     setError(null);
     setIsLoading(true);
 
-    const result = await sendMagicLink(email);
+    const result = await sendMagicLink(email, name.trim() || undefined);
 
     setIsLoading(false);
 
@@ -54,6 +55,7 @@ export default function AuthPage() {
               onClick={() => {
                 setEmailSent(false);
                 setEmail("");
+                setName("");
               }}
             >
               Use a different email
@@ -78,6 +80,22 @@ export default function AuthPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="name">Your name</Label>
+              <div className="relative">
+                <User className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="name"
+                  type="text"
+                  placeholder="Alex Chen"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  className="pl-10"
+                  disabled={isLoading}
+                />
+              </div>
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="email">Email address</Label>
               <div className="relative">

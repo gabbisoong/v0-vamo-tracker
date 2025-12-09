@@ -73,7 +73,7 @@ export default function LibraryPage() {
                       <span className="text-xs text-muted-foreground">{new Date(item.date).toLocaleDateString()}</span>
                     </div>
 
-                    {item.type === "image" ? (
+                    {item.type === "image" || item.type === "screenshot" ? (
                       <img
                         src={item.content || "/placeholder.svg"}
                         alt="Evidence"

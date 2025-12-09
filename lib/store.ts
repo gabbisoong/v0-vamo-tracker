@@ -86,6 +86,18 @@ interface AppState {
 // HELPERS
 // =============================================================================
 
+/**
+ * Get today's date in YYYY-MM-DD format using local timezone.
+ * This is important because toISOString() returns UTC which can be a different date
+ * for users in negative UTC offset timezones late at night.
+ */
+function getLocalDateString(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
 function mapDbEvidenceToEvidence(dbEvidence: DbEvidence): Evidence {
   return {
     id: dbEvidence.id,
@@ -151,7 +163,15 @@ export const useAppStore = create<AppState>()((set, get) => ({
     set({ isLoading: true, userId });
 
     try {
-      const data = await db.fetchAllUserData(userId);
+      let data = await db.fetchAllUserData(userId);
+
+      // If no user_stats row exists, create one (handles users created before migration)
+      if (!data.stats) {
+        const newStats = await db.updateUserStats(userId, {
+          start_date: new Date().toISOString(),
+        });
+        data = { ...data, stats: newStats };
+      }
 
       // Map database data to store format
       const evidence = data.evidence.map(mapDbEvidenceToEvidence);
@@ -161,7 +181,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
       );
 
       // Calculate dailyTaskCompleted based on last commit date
-      const today = new Date().toDateString();
+      // DB stores DATE as "YYYY-MM-DD", so we need to compare in that format
+      const today = getLocalDateString();
       const lastCommitDate = data.stats?.last_commit_date ?? null;
       const dailyTaskCompleted = lastCommitDate === today;
 
@@ -196,7 +217,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
     const state = get();
     if (!state.userId) return;
 
-    const today = new Date().toDateString();
+    // Use local date format "YYYY-MM-DD" to match DB DATE type
+    const today = getLocalDateString();
     const alreadyCommittedToday = state.lastCommitDate === today;
 
     // Calculate rewards
@@ -301,8 +323,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
   checkAndUpdateStreak: () => {
     const state = get();
-    const today = new Date().toDateString();
-    const yesterday = new Date(Date.now() - 86400000).toDateString();
+    // Use local date format "YYYY-MM-DD" to match DB DATE type
+    const today = getLocalDateString();
+    const yesterday = getLocalDateString(new Date(Date.now() - 86400000));
 
     if (state.lastCommitDate !== today && state.lastCommitDate !== yesterday) {
       // Streak broken - note: this doesn't update DB, just local state
@@ -393,7 +416,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
   checkDailyTask: () => {
     const state = get();
-    const today = new Date().toDateString();
+    // Use local date format "YYYY-MM-DD" to match DB DATE type
+    const today = getLocalDateString();
 
     if (state.lastCommitDate !== today) {
       set({ dailyTaskCompleted: false });

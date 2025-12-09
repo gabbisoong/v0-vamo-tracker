@@ -2,15 +2,29 @@
 
 import { useAppStore } from "@/lib/store"
 
+/**
+ * Get date string in YYYY-MM-DD format using local timezone.
+ */
+function getLocalDateString(date: Date): string {
+  const year = date.getFullYear()
+  const month = String(date.getMonth() + 1).padStart(2, "0")
+  const day = String(date.getDate()).padStart(2, "0")
+  return `${year}-${month}-${day}`
+}
+
 export function EvidenceGrid() {
   const { evidence, startDate } = useAppStore()
 
   // Generate grid for 100 days
+  // Use local date format "YYYY-MM-DD" to match DB DATE type and evidence dates
   const days = Array.from({ length: 100 }, (_, i) => {
     const date = new Date((startDate || Date.now()) + i * 24 * 60 * 60 * 1000)
-    const dateString = date.toDateString()
-    const count = evidence.filter((e) => new Date(e.date).toDateString() === dateString).length
-    return { date: dateString, count }
+    const dateString = getLocalDateString(date)
+    const count = evidence.filter((e) => {
+      // Evidence date from DB is already "YYYY-MM-DD" format
+      return e.date === dateString
+    }).length
+    return { date: dateString, count, displayDate: date.toDateString() }
   })
 
   const getColor = (count: number) => {
@@ -28,7 +42,7 @@ export function EvidenceGrid() {
           <div
             key={i}
             className={`w-3 h-3 rounded-sm ${getColor(day.count)} transition-colors hover:ring-2 hover:ring-emerald-500`}
-            title={`${day.date}: ${day.count} evidence${day.count !== 1 ? "s" : ""}`}
+            title={`${day.displayDate}: ${day.count} evidence${day.count !== 1 ? "s" : ""}`}
           />
         ))}
       </div>

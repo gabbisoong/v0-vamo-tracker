@@ -2,15 +2,17 @@
 
 import type React from "react"
 
-import { useState } from "react"
-import { useAppStore } from "@/lib/store"
 import { Button } from "@/components/ui/button"
-import { Textarea } from "@/components/ui/textarea"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Label } from "@/components/ui/label"
-import { FileText, ImageIcon, LinkIcon, Camera, Lightbulb, Upload } from "lucide-react"
 import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Textarea } from "@/components/ui/textarea"
 import { useToast } from "@/hooks/use-toast"
+import { useAuth } from "@/hooks/useAuth"
+import { useAppStore } from "@/lib/store"
+import { uploadEvidenceImage } from "@/lib/supabase/storage"
+import { Camera, FileText, ImageIcon, Lightbulb, LinkIcon, Loader2, Upload } from "lucide-react"
+import { useState } from "react"
 
 const evidenceTypes = [
   { type: "text" as const, label: "Text Note", icon: FileText },
@@ -22,41 +24,77 @@ const evidenceTypes = [
 
 export default function DiaryPage() {
   const { addEvidence, lastCommitDate, dailyTaskCompleted } = useAppStore()
+  const { user } = useAuth()
   const { toast } = useToast()
   const [selectedType, setSelectedType] = useState<"text" | "image" | "link" | "screenshot" | "note">("text")
   const [content, setContent] = useState("")
-  const [imageFile, setImageFile] = useState<string>("")
+  const [imageFile, setImageFile] = useState<File | null>(null)
+  const [imagePreview, setImagePreview] = useState<string>("")
+  const [isUploading, setIsUploading] = useState(false)
 
-  const today = new Date().toDateString()
+  // Use local date format "YYYY-MM-DD" to match DB DATE type
+  // Note: using local date components to avoid timezone issues with toISOString()
+  const now = new Date()
+  const today = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
   const hasCommittedToday = lastCommitDate === today
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
 
     if (!content.trim() && !imageFile) return
+    if (!user) return
 
     const wasAlreadyCompleted = dailyTaskCompleted
+    let evidenceContent = content
 
-    addEvidence({
-      type: selectedType,
-      content: imageFile || content,
-      date: new Date().toISOString(),
-    })
-
-    if (!wasAlreadyCompleted) {
-      toast({
-        title: "Daily Task Complete!",
-        description: "You earned 10 🍍 pineapples for today's evidence + 2 🍍 for your streak!",
-      })
-    } else {
-      toast({
-        title: "Evidence Added",
-        description: "You earned 2 🍍 pineapples for continuing to build!",
-      })
+    // Upload image to Supabase Storage if present
+    if (imageFile && (selectedType === "image" || selectedType === "screenshot")) {
+      setIsUploading(true)
+      try {
+        const uploadType = selectedType === "screenshot" ? "screenshot" : "image"
+        const result = await uploadEvidenceImage(user.id, imageFile, uploadType)
+        evidenceContent = result.url
+      } catch (error) {
+        toast({
+          title: "Upload Failed",
+          description: error instanceof Error ? error.message : "Failed to upload image",
+          variant: "destructive",
+        })
+        setIsUploading(false)
+        return
+      }
+      setIsUploading(false)
     }
 
-    setContent("")
-    setImageFile("")
+    try {
+      await addEvidence({
+        type: selectedType,
+        content: evidenceContent,
+        date: today, // "YYYY-MM-DD" format using local date
+      })
+
+      if (!wasAlreadyCompleted) {
+        toast({
+          title: "Daily Task Complete!",
+          description: "You earned 10 🍍 pineapples for today's evidence + 2 🍍 for your streak!",
+        })
+      } else {
+        toast({
+          title: "Evidence Added",
+          description: "You earned 2 🍍 pineapples for continuing to build!",
+        })
+      }
+
+      setContent("")
+      setImageFile(null)
+      setImagePreview("")
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to save evidence. Please try again.",
+        variant: "destructive",
+      })
+    }
   }
 
   return (
@@ -92,7 +130,7 @@ export default function DiaryPage() {
                       key={type}
                       type="button"
                       onClick={() => setSelectedType(type)}
-                      className={`flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all ${
+                      className={`flex flex-col items-center cursor-pointer gap-2 p-4 rounded-xl border-2 transition-all ${
                         selectedType === type
                           ? "border-emerald-500 bg-emerald-50 dark:bg-emerald-950/50"
                           : "border-border hover:border-emerald-300 dark:hover:border-emerald-700"
@@ -111,10 +149,12 @@ export default function DiaryPage() {
                 </div>
               </div>
 
-              {selectedType === "image" ? (
+              {selectedType === "image" || selectedType === "screenshot" ? (
                 <div className="space-y-3">
-                  <Label htmlFor="image">Upload Image</Label>
-                  <div className="flex items-center gap-4">
+                  <Label htmlFor="image" className="">
+                    Upload {selectedType === "screenshot" ? "Screenshot" : "Image"}
+                  </Label>
+                  <div className="flex items-center gap-4 cursor-pointer">
                     <Input
                       id="image"
                       type="file"
@@ -122,16 +162,18 @@ export default function DiaryPage() {
                       onChange={(e) => {
                         const file = e.target.files?.[0]
                         if (file) {
+                          setImageFile(file)
+                          // Create preview URL
                           const reader = new FileReader()
-                          reader.onload = () => setImageFile(reader.result as string)
+                          reader.onload = () => setImagePreview(reader.result as string)
                           reader.readAsDataURL(file)
                         }
                       }}
-                      className="flex-1"
+                      className="flex-1 cursor-pointer"
                     />
                   </div>
-                  {imageFile && (
-                    <img src={imageFile || "/placeholder.svg"} alt="Preview" className="max-w-sm rounded-lg border" />
+                  {imagePreview && (
+                    <img src={imagePreview} alt="Preview" className="max-w-sm rounded-lg border" />
                   )}
                 </div>
               ) : (
@@ -157,11 +199,20 @@ export default function DiaryPage() {
               <Button
                 type="submit"
                 size="lg"
-                className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white"
-                disabled={!content.trim() && !imageFile}
+                className="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white cursor-pointer"
+                disabled={isUploading || (!content.trim() && !imageFile)}
               >
-                <Upload className="mr-2 h-5 w-5" />
-                Submit Evidence
+                {isUploading ? (
+                  <>
+                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+                    Uploading...
+                  </>
+                ) : (
+                  <>
+                    <Upload className="mr-2 h-5 w-5 cursor-pointer" />
+                    Submit Evidence
+                  </>
+                )}
               </Button>
             </form>
           </CardContent>

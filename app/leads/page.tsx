@@ -1,13 +1,7 @@
 "use client"
 
-import { useState, useMemo } from "react"
-import { useAppStore, type Lead } from "@/lib/store"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import {
   Dialog,
   DialogContent,
@@ -16,7 +10,13 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Plus, Trophy, CheckCircle2 } from "lucide-react"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Textarea } from "@/components/ui/textarea"
+import { useAppStore, type Lead } from "@/lib/store"
+import { CheckCircle2, Plus, Trophy } from "lucide-react"
+import { useMemo, useState } from "react"
 
 const relationshipLabels = {
   "know-well": "Know them well",
@@ -216,7 +216,7 @@ export default function LeadsPage() {
         <div className="mb-6">
           <Dialog open={isAddingLead} onOpenChange={setIsAddingLead}>
             <DialogTrigger asChild>
-              <Button size="lg" className="bg-gradient-to-r from-emerald-600 to-teal-600" onClick={handleOpenAddDialog}>
+              <Button size="lg" className="bg-gradient-to-r from-emerald-600 to-teal-600 cursor-pointer" onClick={handleOpenAddDialog}>
                 <Plus className="h-5 w-5 mr-2" />
                 Add New Lead
               </Button>
@@ -289,7 +289,7 @@ export default function LeadsPage() {
                   </Select>
                 </div>
 
-                <Button onClick={handleSaveLead} className="w-full" disabled={!formData.name.trim()}>
+                <Button onClick={handleSaveLead} className="w-full cursor-pointer" disabled={!formData.name.trim()}>
                   {editingLead ? "Save Changes" : "Add Lead"}
                 </Button>
               </div>

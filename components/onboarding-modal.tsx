@@ -69,8 +69,12 @@ export function OnboardingModal() {
   const currentContent = ONBOARDING_SCREENS[currentScreen]
   const Icon = currentContent.icon
 
+  const handleClose = () => {
+    completeOnboarding()
+  }
+
   return (
-    <Dialog open={isOpen} onOpenChange={() => {}}>
+    <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="max-w-2xl p-0 gap-0 overflow-hidden" onInteractOutside={(e) => e.preventDefault()}>
         <div className={`bg-gradient-to-br ${currentContent.gradient} p-12 text-white text-center`}>
           <div className="mb-6 flex justify-center">

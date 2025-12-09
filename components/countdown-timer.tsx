@@ -4,11 +4,12 @@ import { useEffect, useState } from "react"
 import { useAppStore } from "@/lib/store"
 
 export function CountdownTimer() {
-  const { startDate } = useAppStore()
-  const [timeLeft, setTimeLeft] = useState({ days: 100, hours: 0, minutes: 0, seconds: 0 })
+  const { startDate, isInitialized } = useAppStore()
+  const [timeLeft, setTimeLeft] = useState<{ days: number; hours: number; minutes: number; seconds: number } | null>(null)
 
   useEffect(() => {
-    if (!startDate) return
+    // Don't calculate until store is initialized and we have a start date
+    if (!isInitialized || !startDate) return
 
     const calculateTimeLeft = () => {
       const endDate = startDate + 100 * 24 * 60 * 60 * 1000 // 100 days from start
@@ -33,7 +34,18 @@ export function CountdownTimer() {
     }, 1000)
 
     return () => clearInterval(timer)
-  }, [startDate])
+  }, [startDate, isInitialized])
+
+  // Show loading state until initialized
+  if (!timeLeft) {
+    return (
+      <div className="flex items-center gap-3 px-4 py-2.5 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/30 rounded-full border border-emerald-200/50 dark:border-emerald-800/50">
+        <div className="flex items-center gap-2">
+          <span className="text-sm font-medium text-emerald-900/50 dark:text-emerald-100/50">--d : --h : --m : --s</span>
+        </div>
+      </div>
+    )
+  }
 
   return (
     <div className="flex items-center gap-3 px-4 py-2.5 bg-gradient-to-r from-emerald-50 to-teal-50 dark:from-emerald-950/30 dark:to-teal-950/30 rounded-full border border-emerald-200/50 dark:border-emerald-800/50">

@@ -1,8 +1,8 @@
 -- Vamo Database Schema
 -- Creates tables for user stats, evidence tracking, leads CRM, and customer reveal system
 
--- Enable UUID extension if not already enabled
-CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+-- Note: Using gen_random_uuid() which is built into PostgreSQL 13+ and available in Supabase
+-- No need for uuid-ossp extension
 
 -- ============================================================================
 -- PROFILES TABLE
@@ -20,7 +20,7 @@ CREATE TABLE public.profiles (
 -- Tracks user progress: streaks, pineapples, unlocks, onboarding status
 -- ============================================================================
 CREATE TABLE public.user_stats (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE UNIQUE NOT NULL,
   start_date TIMESTAMPTZ,
   streak INTEGER DEFAULT 0 NOT NULL,
@@ -38,7 +38,7 @@ CREATE TABLE public.user_stats (
 -- Daily evidence uploads (screenshots, notes, links, etc.)
 -- ============================================================================
 CREATE TABLE public.evidence (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
   type TEXT NOT NULL CHECK (type IN ('text', 'image', 'link', 'screenshot', 'note')),
   content TEXT NOT NULL,
@@ -52,7 +52,7 @@ CREATE TABLE public.evidence (
 -- CRM for tracking potential customers through sales pipeline
 -- ============================================================================
 CREATE TABLE public.leads (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
   name TEXT NOT NULL,
   relationship TEXT NOT NULL CHECK (relationship IN ('know-well', 'talked-once', 'dont-know')),
@@ -67,7 +67,7 @@ CREATE TABLE public.leads (
 -- Template customers that can be revealed using pineapple credits
 -- ============================================================================
 CREATE TABLE public.potential_customers (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name TEXT NOT NULL,
   background TEXT,
   reason TEXT,
@@ -80,7 +80,7 @@ CREATE TABLE public.potential_customers (
 -- Tracks which potential customers a user has revealed
 -- ============================================================================
 CREATE TABLE public.user_reveals (
-  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE NOT NULL,
   customer_id UUID REFERENCES public.potential_customers(id) ON DELETE CASCADE NOT NULL,
   revealed_at TIMESTAMPTZ DEFAULT NOW() NOT NULL,
