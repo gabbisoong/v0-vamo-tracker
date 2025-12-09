@@ -2,6 +2,8 @@
 
 ## Fix supabase schema issue
 
+Highest priority - fix any schema issues/inconsistencies
+
 ```
 Failed to initialize store: Error: Failed to fetch evidence: Could not find the table 'public.evidence' in the schema cache
 ```
@@ -58,3 +60,5 @@ If you want to hide the `DialogTitle`, you can wrap it with our VisuallyHidden c
 ## SEO
 
 - Can worry about this later
+
+##
