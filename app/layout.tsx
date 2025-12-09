@@ -1,9 +1,3 @@
-import { AppInitializer } from "@/components/app-initializer";
-import { AuthGuard } from "@/components/auth-guard";
-import { HelpButton } from "@/components/help-button";
-import { OnboardingModal } from "@/components/onboarding-modal";
-import { SidebarNav } from "@/components/sidebar-nav";
-import { Toaster } from "@/components/ui/toaster";
 import { AuthProvider } from "@/hooks/useAuth";
 import { Analytics } from "@vercel/analytics/next";
 import type { Metadata } from "next";
@@ -11,7 +5,6 @@ import { Inter, Playfair_Display } from "next/font/google";
 import type React from "react";
 import "./globals.css";
 
-// Updated fonts for warm, aspirational feel
 const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-serif" });
 const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -47,15 +40,7 @@ export default function RootLayout({
     <html lang="en" className={`${playfair.variable} ${inter.variable}`}>
       <body className="font-sans antialiased">
         <AuthProvider>
-          <AuthGuard>
-            <AppInitializer>
-              <SidebarNav />
-              <main className="ml-64">{children}</main>
-              <Toaster />
-              <HelpButton />
-              <OnboardingModal />
-            </AppInitializer>
-          </AuthGuard>
+          {children}
         </AuthProvider>
         <Analytics />
       </body>
