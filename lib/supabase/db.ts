@@ -9,6 +9,23 @@ import type {
 } from "./types";
 
 // =============================================================================
+// PROFILES
+// =============================================================================
+
+export async function ensureProfile(userId: string): Promise<void> {
+  const { error } = await supabase
+    .from("profiles")
+    .upsert(
+      { user_id: userId },
+      { onConflict: "user_id", ignoreDuplicates: true }
+    );
+
+  if (error) {
+    throw new Error(`Failed to ensure profile: ${error.message}`);
+  }
+}
+
+// =============================================================================
 // USER STATS
 // =============================================================================
 
@@ -219,7 +236,8 @@ export interface UserData {
 }
 
 export async function fetchAllUserData(userId: string): Promise<UserData> {
-  // Fetch all data in parallel for efficiency
+  await ensureProfile(userId);
+
   const [stats, evidence, leads, potentialCustomers, revealedCustomerIds] =
     await Promise.all([
       getUserStats(userId),

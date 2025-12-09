@@ -17,7 +17,6 @@ export function AppInitializer({ children }: AppInitializerProps) {
     if (authLoading) return;
 
     if (user) {
-      // User is logged in - initialize store if not already done for this user
       if (!isInitialized || userId !== user.id) {
         void initialize(user.id);
       }

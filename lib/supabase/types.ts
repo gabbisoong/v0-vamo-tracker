@@ -16,19 +16,22 @@ export interface Database {
       profiles: {
         Row: {
           id: string
-          email: string | null
+          user_id: string
+          is_hermes: boolean
           created_at: string
           updated_at: string
         }
         Insert: {
-          id: string
-          email?: string | null
+          id?: string
+          user_id: string
+          is_hermes?: boolean
           created_at?: string
           updated_at?: string
         }
         Update: {
           id?: string
-          email?: string | null
+          user_id?: string
+          is_hermes?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -38,7 +41,6 @@ export interface Database {
         Row: {
           id: string
           user_id: string
-          start_date: string | null
           streak: number
           last_commit_date: string | null
           pineapples: number
@@ -51,7 +53,6 @@ export interface Database {
         Insert: {
           id?: string
           user_id: string
-          start_date?: string | null
           streak?: number
           last_commit_date?: string | null
           pineapples?: number
@@ -64,7 +65,6 @@ export interface Database {
         Update: {
           id?: string
           user_id?: string
-          start_date?: string | null
           streak?: number
           last_commit_date?: string | null
           pineapples?: number
@@ -228,7 +228,16 @@ export interface Database {
       }
     }
     Views: {
-      [_ in never]: never
+      users_overview: {
+        Row: {
+          user_id: string
+          email: string
+          streak: number
+          pineapples: number
+          last_commit_date: string | null
+          created_at: string
+        }
+      }
     }
     Functions: {
       [_ in never]: never

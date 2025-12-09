@@ -165,11 +165,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
     try {
       let data = await db.fetchAllUserData(userId);
 
-      // If no user_stats row exists, create one (handles users created before migration)
       if (!data.stats) {
-        const newStats = await db.updateUserStats(userId, {
-          start_date: new Date().toISOString(),
-        });
+        const newStats = await db.updateUserStats(userId, {});
         data = { ...data, stats: newStats };
       }
 
@@ -189,8 +186,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
       set({
         isLoading: false,
         isInitialized: true,
-        startDate: data.stats?.start_date
-          ? new Date(data.stats.start_date).getTime()
+        startDate: data.stats?.created_at
+          ? new Date(data.stats.created_at).getTime()
           : Date.now(),
         streak: data.stats?.streak ?? 0,
         lastCommitDate,
