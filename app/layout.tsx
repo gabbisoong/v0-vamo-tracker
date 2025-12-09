@@ -1,15 +1,18 @@
-import type React from "react"
-import type { Metadata } from "next"
-import { Playfair_Display, Inter } from "next/font/google"
-import { Analytics } from "@vercel/analytics/next"
-import { SidebarNav } from "@/components/sidebar-nav"
-import { Toaster } from "@/components/ui/toaster"
-import { HelpButton } from "@/components/help-button"
-import "./globals.css"
+import { AppInitializer } from "@/components/app-initializer";
+import { AuthGuard } from "@/components/auth-guard";
+import { HelpButton } from "@/components/help-button";
+import { SidebarNav } from "@/components/sidebar-nav";
+import { Toaster } from "@/components/ui/toaster";
+import { AuthProvider } from "@/hooks/useAuth";
+import { Analytics } from "@vercel/analytics/next";
+import type { Metadata } from "next";
+import { Inter, Playfair_Display } from "next/font/google";
+import type React from "react";
+import "./globals.css";
 
 // Updated fonts for warm, aspirational feel
-const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-serif" })
-const inter = Inter({ subsets: ["latin"], variable: "--font-sans" })
+const playfair = Playfair_Display({ subsets: ["latin"], variable: "--font-serif" });
+const inter = Inter({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
   title: "Vamo – 100 Days to 100K",
@@ -32,22 +35,28 @@ export const metadata: Metadata = {
     ],
     apple: "/apple-icon.png",
   },
-}
+};
 
 export default function RootLayout({
   children,
 }: Readonly<{
-  children: React.ReactNode
+  children: React.ReactNode;
 }>) {
   return (
     <html lang="en" className={`${playfair.variable} ${inter.variable}`}>
       <body className="font-sans antialiased">
-        <SidebarNav />
-        <main className="ml-64">{children}</main>
-        <Toaster />
-        <HelpButton />
+        <AuthProvider>
+          <AuthGuard>
+            <AppInitializer>
+              <SidebarNav />
+              <main className="ml-64">{children}</main>
+              <Toaster />
+              <HelpButton />
+            </AppInitializer>
+          </AuthGuard>
+        </AuthProvider>
         <Analytics />
       </body>
     </html>
-  )
+  );
 }

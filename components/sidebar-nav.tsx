@@ -1,13 +1,14 @@
-"use client"
+"use client";
 
-import Link from "next/link"
-import { usePathname } from "next/navigation"
-import { useEffect } from "react"
-import { Home, BookOpen, Library, Users, Search, User } from "lucide-react"
-import { CountdownTimer } from "./countdown-timer"
-import { StreakCounter } from "./streak-counter"
-import { PineappleCounter } from "./pineapple-counter"
-import { useAppStore } from "@/lib/store"
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { Home, BookOpen, Library, Users, Search, User, LogOut } from "lucide-react";
+import { CountdownTimer } from "./countdown-timer";
+import { StreakCounter } from "./streak-counter";
+import { PineappleCounter } from "./pineapple-counter";
+import { useAppStore } from "@/lib/store";
+import { useAuth } from "@/hooks/useAuth";
 
 const navItems = [
   { href: "/", label: "Home", icon: Home },
@@ -15,15 +16,34 @@ const navItems = [
   { href: "/library", label: "Library", icon: Library },
   { href: "/leads", label: "Leads", icon: Users },
   { href: "/find-customers", label: "Find Customers", icon: Search, requiresUnlock: true },
-]
+];
 
 export function SidebarNav() {
-  const pathname = usePathname()
-  const { findCustomersUnlocked, checkAndUpdateStreak } = useAppStore()
+  const pathname = usePathname();
+  const { findCustomersUnlocked, checkAndUpdateStreak, isInitialized } = useAppStore();
+  const { user, signOut } = useAuth();
+  const [isSigningOut, setIsSigningOut] = useState(false);
 
   useEffect(() => {
-    checkAndUpdateStreak()
-  }, [checkAndUpdateStreak])
+    if (isInitialized) {
+      checkAndUpdateStreak();
+    }
+  }, [checkAndUpdateStreak, isInitialized]);
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true);
+    try {
+      await signOut();
+    } catch (error) {
+      console.error("Failed to sign out:", error);
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
+
+  // Get user display name from email
+  const userDisplayName = user?.email?.split("@")[0] ?? "Founder";
+  const userEmail = user?.email ?? "";
 
   return (
     <aside className="fixed left-0 top-0 h-screen w-64 bg-card border-r border-border flex flex-col">
@@ -38,9 +58,9 @@ export function SidebarNav() {
       {/* Navigation Links */}
       <nav className="flex-1 p-4 space-y-2">
         {navItems.map((item) => {
-          const Icon = item.icon
-          const isActive = pathname === item.href
-          const isLocked = item.requiresUnlock && !findCustomersUnlocked
+          const Icon = item.icon;
+          const isActive = pathname === item.href;
+          const isLocked = item.requiresUnlock && !findCustomersUnlocked;
 
           return (
             <Link
@@ -58,7 +78,7 @@ export function SidebarNav() {
               {item.label}
               {isLocked && <span className="ml-auto text-xs bg-muted px-2 py-0.5 rounded-full">🔒</span>}
             </Link>
-          )
+          );
         })}
       </nav>
 
@@ -71,16 +91,24 @@ export function SidebarNav() {
 
       {/* User Profile */}
       <div className="p-4 border-t border-border">
-        <div className="flex items-center gap-3 px-3 py-2 rounded-lg hover:bg-accent/50 transition-colors cursor-pointer">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center">
+        <div className="flex items-center gap-3 px-3 py-2">
+          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center flex-shrink-0">
             <User className="h-5 w-5 text-white" />
           </div>
           <div className="flex-1 min-w-0">
-            <div className="text-sm font-medium text-foreground truncate">Founder</div>
-            <div className="text-xs text-muted-foreground">View profile</div>
+            <div className="text-sm font-medium text-foreground truncate">{userDisplayName}</div>
+            <div className="text-xs text-muted-foreground truncate">{userEmail}</div>
           </div>
+          <button
+            onClick={handleSignOut}
+            disabled={isSigningOut}
+            className="p-2 rounded-lg hover:bg-accent/50 transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
+            title="Sign out"
+          >
+            <LogOut className="h-4 w-4" />
+          </button>
         </div>
       </div>
     </aside>
-  )
+  );
 }

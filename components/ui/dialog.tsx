@@ -1,8 +1,8 @@
 'use client'
 
-import * as React from 'react'
 import * as DialogPrimitive from '@radix-ui/react-dialog'
 import { XIcon } from 'lucide-react'
+import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
@@ -25,13 +25,17 @@ function DialogPortal({
 }
 
 function DialogClose({
+  className = "",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Close>) {
-  return <DialogPrimitive.Close data-slot="dialog-close" {...props} />
+  return (<div className="cursor-pointer">
+    <DialogPrimitive.Close data-slot="dialog-close" style={{cursor: 'pointer'}} className={cn(className, "cursor-pointer")} {...props} />
+  </div>
+  )
 }
 
 function DialogOverlay({
-  className,
+  className = "",
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
   return (
@@ -139,5 +143,6 @@ export {
   DialogOverlay,
   DialogPortal,
   DialogTitle,
-  DialogTrigger,
+  DialogTrigger
 }
+

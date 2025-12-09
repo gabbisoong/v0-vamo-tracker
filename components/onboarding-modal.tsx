@@ -1,10 +1,10 @@
 "use client"
 
-import { useState, useEffect } from "react"
-import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { useAppStore } from "@/lib/store"
-import { Calendar, Lock, Sparkles, Users, TrendingUp } from "lucide-react"
+import { Calendar, Lock, Sparkles, TrendingUp, Users } from "lucide-react"
+import { useEffect, useState } from "react"
 
 const ONBOARDING_SCREENS = [
   {
@@ -98,7 +98,7 @@ export function OnboardingModal() {
             ))}
           </div>
 
-          <Button onClick={handleNext} size="lg" className="px-8">
+          <Button onClick={handleNext} size="lg" className="px-8 cursor-pointer">
             {currentScreen < ONBOARDING_SCREENS.length - 1 ? "Next" : "Start My Challenge"}
           </Button>
         </div>

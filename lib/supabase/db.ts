@@ -1,0 +1,235 @@
+import { supabase } from "./client";
+import type {
+  UserStats,
+  Evidence,
+  Lead,
+  PotentialCustomer,
+  InsertTables,
+  UpdateTables,
+} from "./types";
+
+// =============================================================================
+// USER STATS
+// =============================================================================
+
+export async function getUserStats(userId: string): Promise<UserStats | null> {
+  const { data, error } = await supabase
+    .from("user_stats")
+    .select("*")
+    .eq("user_id", userId)
+    .single();
+
+  if (error) {
+    // PGRST116 = no rows returned, which is fine for new users
+    if (error.code === "PGRST116") return null;
+    throw new Error(`Failed to fetch user stats: ${error.message}`);
+  }
+
+  return data;
+}
+
+export async function updateUserStats(
+  userId: string,
+  updates: Partial<Omit<UpdateTables<"user_stats">, "id" | "user_id">>
+): Promise<UserStats> {
+  const { data, error } = await supabase
+    .from("user_stats")
+    .update(updates)
+    .eq("user_id", userId)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to update user stats: ${error.message}`);
+  }
+
+  return data;
+}
+
+// =============================================================================
+// EVIDENCE
+// =============================================================================
+
+export async function getEvidence(userId: string): Promise<Evidence[]> {
+  const { data, error } = await supabase
+    .from("evidence")
+    .select("*")
+    .eq("user_id", userId)
+    .order("timestamp", { ascending: false });
+
+  if (error) {
+    throw new Error(`Failed to fetch evidence: ${error.message}`);
+  }
+
+  return data ?? [];
+}
+
+export async function addEvidence(
+  userId: string,
+  evidence: Omit<InsertTables<"evidence">, "user_id" | "id">
+): Promise<Evidence> {
+  const { data, error } = await supabase
+    .from("evidence")
+    .insert({ ...evidence, user_id: userId })
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to add evidence: ${error.message}`);
+  }
+
+  return data;
+}
+
+export async function deleteEvidence(evidenceId: string): Promise<void> {
+  const { error } = await supabase
+    .from("evidence")
+    .delete()
+    .eq("id", evidenceId);
+
+  if (error) {
+    throw new Error(`Failed to delete evidence: ${error.message}`);
+  }
+}
+
+// =============================================================================
+// LEADS
+// =============================================================================
+
+export async function getLeads(userId: string): Promise<Lead[]> {
+  const { data, error } = await supabase
+    .from("leads")
+    .select("*")
+    .eq("user_id", userId)
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(`Failed to fetch leads: ${error.message}`);
+  }
+
+  return data ?? [];
+}
+
+export async function addLead(
+  userId: string,
+  lead: Omit<InsertTables<"leads">, "user_id" | "id">
+): Promise<Lead> {
+  const { data, error } = await supabase
+    .from("leads")
+    .insert({ ...lead, user_id: userId })
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to add lead: ${error.message}`);
+  }
+
+  return data;
+}
+
+export async function updateLead(
+  leadId: string,
+  updates: Partial<Omit<UpdateTables<"leads">, "id" | "user_id">>
+): Promise<Lead> {
+  const { data, error } = await supabase
+    .from("leads")
+    .update(updates)
+    .eq("id", leadId)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to update lead: ${error.message}`);
+  }
+
+  return data;
+}
+
+export async function deleteLead(leadId: string): Promise<void> {
+  const { error } = await supabase
+    .from("leads")
+    .delete()
+    .eq("id", leadId);
+
+  if (error) {
+    throw new Error(`Failed to delete lead: ${error.message}`);
+  }
+}
+
+// =============================================================================
+// POTENTIAL CUSTOMERS & REVEALS
+// =============================================================================
+
+export async function getPotentialCustomers(): Promise<PotentialCustomer[]> {
+  const { data, error } = await supabase
+    .from("potential_customers")
+    .select("*")
+    .eq("is_template", true)
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    throw new Error(`Failed to fetch potential customers: ${error.message}`);
+  }
+
+  return data ?? [];
+}
+
+export async function getUserReveals(userId: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from("user_reveals")
+    .select("customer_id")
+    .eq("user_id", userId);
+
+  if (error) {
+    throw new Error(`Failed to fetch user reveals: ${error.message}`);
+  }
+
+  return data?.map((r) => r.customer_id) ?? [];
+}
+
+export async function addReveal(
+  userId: string,
+  customerId: string
+): Promise<void> {
+  const { error } = await supabase
+    .from("user_reveals")
+    .insert({ user_id: userId, customer_id: customerId });
+
+  if (error) {
+    // Ignore duplicate key errors (user already revealed this customer)
+    if (error.code === "23505") return;
+    throw new Error(`Failed to add reveal: ${error.message}`);
+  }
+}
+
+// =============================================================================
+// COMBINED DATA FETCH (for store initialization)
+// =============================================================================
+
+export interface UserData {
+  stats: UserStats | null;
+  evidence: Evidence[];
+  leads: Lead[];
+  potentialCustomers: PotentialCustomer[];
+  revealedCustomerIds: string[];
+}
+
+export async function fetchAllUserData(userId: string): Promise<UserData> {
+  // Fetch all data in parallel for efficiency
+  const [stats, evidence, leads, potentialCustomers, revealedCustomerIds] =
+    await Promise.all([
+      getUserStats(userId),
+      getEvidence(userId),
+      getLeads(userId),
+      getPotentialCustomers(),
+      getUserReveals(userId),
+    ]);
+
+  return {
+    stats,
+    evidence,
+    leads,
+    potentialCustomers,
+    revealedCustomerIds,
+  };
+}

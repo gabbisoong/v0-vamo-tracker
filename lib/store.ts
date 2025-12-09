@@ -1,265 +1,418 @@
-"use client"
+"use client";
 
-import { create } from "zustand"
-import { persist } from "zustand/middleware"
+import { create } from "zustand";
+import * as db from "@/lib/supabase/db";
+import type {
+  Evidence as DbEvidence,
+  Lead as DbLead,
+  PotentialCustomer as DbPotentialCustomer,
+  UserStats,
+  EvidenceType,
+  RelationshipType,
+  StageType,
+} from "@/lib/supabase/types";
+
+// =============================================================================
+// TYPES
+// =============================================================================
 
 export interface Evidence {
-  id: string
-  type: "text" | "image" | "link" | "screenshot" | "note"
-  content: string
-  date: string
-  timestamp: number
+  id: string;
+  type: EvidenceType;
+  content: string;
+  date: string;
+  timestamp: number;
 }
 
 export interface Lead {
-  id: string
-  name: string
-  relationship: "know-well" | "talked-once" | "dont-know"
-  reason: string
-  stage: "setup-call" | "discovery" | "demo" | "pricing" | "secured" | "did-not-close"
+  id: string;
+  name: string;
+  relationship: RelationshipType;
+  reason: string;
+  stage: StageType;
 }
 
 export interface PotentialCustomer {
-  id: string
-  name: string
-  background: string
-  reason: string
-  revealed: boolean
+  id: string;
+  name: string;
+  background: string;
+  reason: string;
+  revealed: boolean;
 }
 
 interface AppState {
+  // Auth
+  userId: string | null;
+  isLoading: boolean;
+  isInitialized: boolean;
+
   // Challenge data
-  startDate: number | null
-  streak: number
-  lastCommitDate: string | null
-  pineapples: number
+  startDate: number | null;
+  streak: number;
+  lastCommitDate: string | null;
+  pineapples: number;
 
   // Evidence
-  evidence: Evidence[]
+  evidence: Evidence[];
 
   // Leads
-  leads: Lead[]
+  leads: Lead[];
 
-  potentialCustomers: PotentialCustomer[]
+  // Potential customers
+  potentialCustomers: PotentialCustomer[];
 
   // Unlocks
-  redditPageUnlocked: boolean
-  findCustomersUnlocked: boolean
-  dailyTaskCompleted: boolean
-  hasSeenOnboarding: boolean
+  redditPageUnlocked: boolean;
+  findCustomersUnlocked: boolean;
+  dailyTaskCompleted: boolean;
+  hasSeenOnboarding: boolean;
 
   // Actions
-  startChallenge: () => void
-  addEvidence: (evidence: Omit<Evidence, "id" | "timestamp">) => void
-  addLead: (lead: Omit<Lead, "id">) => void
-  updateLead: (id: string, updates: Partial<Lead>) => void
-  unlockRedditPage: () => void
-  checkAndUpdateStreak: () => void
-  revealCustomer: (id: string) => boolean
-  addCustomerToLeads: (customerId: string) => void
-  completeOnboarding: () => void
-  checkDailyTask: () => void
-  reopenOnboarding: () => void
+  initialize: (userId: string) => Promise<void>;
+  reset: () => void;
+  addEvidence: (evidence: Omit<Evidence, "id" | "timestamp">) => Promise<void>;
+  addLead: (lead: Omit<Lead, "id">) => Promise<void>;
+  updateLead: (id: string, updates: Partial<Lead>) => Promise<void>;
+  unlockRedditPage: () => Promise<void>;
+  checkAndUpdateStreak: () => void;
+  revealCustomer: (id: string) => Promise<boolean>;
+  addCustomerToLeads: (customerId: string) => Promise<void>;
+  completeOnboarding: () => Promise<void>;
+  checkDailyTask: () => void;
+  reopenOnboarding: () => Promise<void>;
 }
 
-const MOCK_CUSTOMERS: Omit<PotentialCustomer, "revealed">[] = [
-  {
-    id: "1",
-    name: "Sarah Chen",
-    background: "Product Manager at TechCorp",
-    reason: "Has expressed interest in productivity tools and manages a team of 15",
+// =============================================================================
+// HELPERS
+// =============================================================================
+
+function mapDbEvidenceToEvidence(dbEvidence: DbEvidence): Evidence {
+  return {
+    id: dbEvidence.id,
+    type: dbEvidence.type,
+    content: dbEvidence.content,
+    date: dbEvidence.date,
+    timestamp: new Date(dbEvidence.timestamp).getTime(),
+  };
+}
+
+function mapDbLeadToLead(dbLead: DbLead): Lead {
+  return {
+    id: dbLead.id,
+    name: dbLead.name,
+    relationship: dbLead.relationship,
+    reason: dbLead.reason ?? "",
+    stage: dbLead.stage,
+  };
+}
+
+function mapDbCustomerToCustomer(
+  dbCustomer: DbPotentialCustomer,
+  revealedIds: string[]
+): PotentialCustomer {
+  return {
+    id: dbCustomer.id,
+    name: dbCustomer.name,
+    background: dbCustomer.background ?? "",
+    reason: dbCustomer.reason ?? "",
+    revealed: revealedIds.includes(dbCustomer.id),
+  };
+}
+
+// =============================================================================
+// INITIAL STATE
+// =============================================================================
+
+const initialState = {
+  userId: null,
+  isLoading: false,
+  isInitialized: false,
+  startDate: null,
+  streak: 0,
+  lastCommitDate: null,
+  pineapples: 0,
+  evidence: [],
+  leads: [],
+  potentialCustomers: [],
+  redditPageUnlocked: false,
+  findCustomersUnlocked: false,
+  dailyTaskCompleted: false,
+  hasSeenOnboarding: false,
+};
+
+// =============================================================================
+// STORE
+// =============================================================================
+
+export const useAppStore = create<AppState>()((set, get) => ({
+  ...initialState,
+
+  initialize: async (userId: string) => {
+    set({ isLoading: true, userId });
+
+    try {
+      const data = await db.fetchAllUserData(userId);
+
+      // Map database data to store format
+      const evidence = data.evidence.map(mapDbEvidenceToEvidence);
+      const leads = data.leads.map(mapDbLeadToLead);
+      const potentialCustomers = data.potentialCustomers.map((c) =>
+        mapDbCustomerToCustomer(c, data.revealedCustomerIds)
+      );
+
+      // Calculate dailyTaskCompleted based on last commit date
+      const today = new Date().toDateString();
+      const lastCommitDate = data.stats?.last_commit_date ?? null;
+      const dailyTaskCompleted = lastCommitDate === today;
+
+      set({
+        isLoading: false,
+        isInitialized: true,
+        startDate: data.stats?.start_date
+          ? new Date(data.stats.start_date).getTime()
+          : Date.now(),
+        streak: data.stats?.streak ?? 0,
+        lastCommitDate,
+        pineapples: data.stats?.pineapples ?? 0,
+        evidence,
+        leads,
+        potentialCustomers,
+        redditPageUnlocked: data.stats?.reddit_page_unlocked ?? false,
+        findCustomersUnlocked: data.stats?.find_customers_unlocked ?? false,
+        dailyTaskCompleted,
+        hasSeenOnboarding: data.stats?.has_seen_onboarding ?? false,
+      });
+    } catch (error) {
+      console.error("Failed to initialize store:", error);
+      set({ isLoading: false, isInitialized: true });
+    }
   },
-  {
-    id: "2",
-    name: "Marcus Johnson",
-    background: "Founder of StartupXYZ",
-    reason: "Recently tweeted about needing better customer tracking solutions",
+
+  reset: () => {
+    set(initialState);
   },
-  {
-    id: "3",
-    name: "Elena Rodriguez",
-    background: "Head of Sales at GrowthCo",
-    reason: "Attended your webinar and asked follow-up questions",
+
+  addEvidence: async (evidence) => {
+    const state = get();
+    if (!state.userId) return;
+
+    const today = new Date().toDateString();
+    const alreadyCommittedToday = state.lastCommitDate === today;
+
+    // Calculate rewards
+    const pineappleReward = alreadyCommittedToday ? 2 : 12;
+    const newStreak = alreadyCommittedToday ? state.streak : state.streak + 1;
+    const newPineapples = state.pineapples + pineappleReward;
+    const findCustomersUnlocked = newStreak >= 10 || state.findCustomersUnlocked;
+
+    try {
+      // Add evidence to database
+      const dbEvidence = await db.addEvidence(state.userId, {
+        type: evidence.type,
+        content: evidence.content,
+        date: evidence.date,
+      });
+
+      // Update user stats in database
+      await db.updateUserStats(state.userId, {
+        streak: newStreak,
+        last_commit_date: today,
+        pineapples: newPineapples,
+        find_customers_unlocked: findCustomersUnlocked,
+      });
+
+      // Update local state
+      const newEvidence = mapDbEvidenceToEvidence(dbEvidence);
+      set((s) => ({
+        evidence: [newEvidence, ...s.evidence],
+        lastCommitDate: today,
+        streak: newStreak,
+        pineapples: newPineapples,
+        dailyTaskCompleted: true,
+        findCustomersUnlocked,
+      }));
+    } catch (error) {
+      console.error("Failed to add evidence:", error);
+      throw error;
+    }
   },
-  {
-    id: "4",
-    name: "David Park",
-    background: "Engineering Manager",
-    reason: "Mentioned pain points that align with your product in a LinkedIn post",
+
+  addLead: async (lead) => {
+    const state = get();
+    if (!state.userId) return;
+
+    try {
+      const dbLead = await db.addLead(state.userId, {
+        name: lead.name,
+        relationship: lead.relationship,
+        reason: lead.reason,
+        stage: lead.stage,
+      });
+
+      const newLead = mapDbLeadToLead(dbLead);
+      set((s) => ({
+        leads: [...s.leads, newLead],
+      }));
+    } catch (error) {
+      console.error("Failed to add lead:", error);
+      throw error;
+    }
   },
-  {
-    id: "5",
-    name: "Priya Sharma",
-    background: "CEO of DesignStudio",
-    reason: "Your mutual connection recommended you reach out",
+
+  updateLead: async (id, updates) => {
+    const state = get();
+    if (!state.userId) return;
+
+    try {
+      await db.updateLead(id, updates);
+
+      set((s) => ({
+        leads: s.leads.map((lead) =>
+          lead.id === id ? { ...lead, ...updates } : lead
+        ),
+      }));
+    } catch (error) {
+      console.error("Failed to update lead:", error);
+      throw error;
+    }
   },
-  {
-    id: "6",
-    name: "Alex Thompson",
-    background: "Director of Operations",
-    reason: "Downloaded your lead magnet and engaged with 3+ emails",
+
+  unlockRedditPage: async () => {
+    const state = get();
+    if (!state.userId || state.pineapples < 30) return;
+
+    const newPineapples = state.pineapples - 30;
+
+    try {
+      await db.updateUserStats(state.userId, {
+        pineapples: newPineapples,
+        reddit_page_unlocked: true,
+      });
+
+      set({
+        pineapples: newPineapples,
+        redditPageUnlocked: true,
+      });
+    } catch (error) {
+      console.error("Failed to unlock Reddit page:", error);
+      throw error;
+    }
   },
-  {
-    id: "7",
-    name: "Lisa Wang",
-    background: "VP of Marketing",
-    reason: "Fits your ICP perfectly and has budget authority",
+
+  checkAndUpdateStreak: () => {
+    const state = get();
+    const today = new Date().toDateString();
+    const yesterday = new Date(Date.now() - 86400000).toDateString();
+
+    if (state.lastCommitDate !== today && state.lastCommitDate !== yesterday) {
+      // Streak broken - note: this doesn't update DB, just local state
+      // DB will be updated on next action
+      set({ streak: 0 });
+    }
+
+    if (state.lastCommitDate !== today) {
+      set({ dailyTaskCompleted: false });
+    }
   },
-  {
-    id: "8",
-    name: "James Miller",
-    background: "Small Business Owner",
-    reason: "Posted in a Facebook group asking for solutions like yours",
+
+  revealCustomer: async (id) => {
+    const state = get();
+    const REVEAL_COST = 15;
+
+    if (!state.userId || state.pineapples < REVEAL_COST) {
+      return false;
+    }
+
+    const newPineapples = state.pineapples - REVEAL_COST;
+
+    try {
+      // Add reveal to database
+      await db.addReveal(state.userId, id);
+
+      // Update pineapples in database
+      await db.updateUserStats(state.userId, {
+        pineapples: newPineapples,
+      });
+
+      // Update local state
+      set((s) => ({
+        pineapples: newPineapples,
+        potentialCustomers: s.potentialCustomers.map((customer) =>
+          customer.id === id ? { ...customer, revealed: true } : customer
+        ),
+      }));
+
+      return true;
+    } catch (error) {
+      console.error("Failed to reveal customer:", error);
+      return false;
+    }
   },
-]
 
-export const useAppStore = create<AppState>()(
-  persist(
-    (set, get) => ({
-      startDate: Date.now(),
-      streak: 0,
-      lastCommitDate: null,
-      pineapples: 0,
-      evidence: [],
-      leads: [],
-      potentialCustomers: MOCK_CUSTOMERS.map((c) => ({ ...c, revealed: false })),
-      redditPageUnlocked: false,
-      findCustomersUnlocked: false,
-      dailyTaskCompleted: false,
-      hasSeenOnboarding: false,
+  addCustomerToLeads: async (customerId) => {
+    const state = get();
+    if (!state.userId) return;
 
-      startChallenge: () => {
-        set({
-          startDate: Date.now(),
-          streak: 0,
-          lastCommitDate: null,
-          pineapples: 0,
-          evidence: [],
-          leads: [],
-          potentialCustomers: MOCK_CUSTOMERS.map((c) => ({ ...c, revealed: false })),
-        })
-      },
+    const customer = state.potentialCustomers.find((c) => c.id === customerId);
 
-      addEvidence: (evidence) => {
-        const today = new Date().toDateString()
-        const state = get()
+    if (customer && customer.revealed) {
+      try {
+        const dbLead = await db.addLead(state.userId, {
+          name: customer.name,
+          relationship: "dont-know",
+          reason: customer.reason,
+          stage: "setup-call",
+        });
 
-        // Check if already committed today
-        const alreadyCommittedToday = state.lastCommitDate === today
+        const newLead = mapDbLeadToLead(dbLead);
+        set((s) => ({
+          leads: [...s.leads, newLead],
+        }));
+      } catch (error) {
+        console.error("Failed to add customer to leads:", error);
+        throw error;
+      }
+    }
+  },
 
-        const newEvidence: Evidence = {
-          ...evidence,
-          id: Date.now().toString(),
-          timestamp: Date.now(),
-        }
+  completeOnboarding: async () => {
+    const state = get();
+    if (!state.userId) return;
 
-        const pineappleReward = alreadyCommittedToday ? 2 : 12 // 10 for daily task + 2 for streak
-        const newStreak = alreadyCommittedToday ? state.streak : state.streak + 1
+    try {
+      await db.updateUserStats(state.userId, {
+        has_seen_onboarding: true,
+      });
 
-        set((state) => ({
-          evidence: [newEvidence, ...state.evidence],
-          lastCommitDate: today,
-          streak: newStreak,
-          pineapples: state.pineapples + pineappleReward,
-          dailyTaskCompleted: true,
-          findCustomersUnlocked: newStreak >= 10 ? true : state.findCustomersUnlocked,
-        }))
-      },
+      set({ hasSeenOnboarding: true });
+    } catch (error) {
+      console.error("Failed to complete onboarding:", error);
+      throw error;
+    }
+  },
 
-      addLead: (lead) => {
-        const newLead: Lead = {
-          ...lead,
-          id: Date.now().toString(),
-        }
-        set((state) => ({
-          leads: [...state.leads, newLead],
-        }))
-      },
+  checkDailyTask: () => {
+    const state = get();
+    const today = new Date().toDateString();
 
-      updateLead: (id, updates) => {
-        set((state) => ({
-          leads: state.leads.map((lead) => (lead.id === id ? { ...lead, ...updates } : lead)),
-        }))
-      },
+    if (state.lastCommitDate !== today) {
+      set({ dailyTaskCompleted: false });
+    }
+  },
 
-      unlockRedditPage: () => {
-        const state = get()
-        if (state.pineapples >= 30) {
-          set({
-            pineapples: state.pineapples - 30,
-            redditPageUnlocked: true,
-          })
-        }
-      },
+  reopenOnboarding: async () => {
+    const state = get();
+    if (!state.userId) return;
 
-      checkAndUpdateStreak: () => {
-        const state = get()
-        const today = new Date().toDateString()
-        const yesterday = new Date(Date.now() - 86400000).toDateString()
+    try {
+      await db.updateUserStats(state.userId, {
+        has_seen_onboarding: false,
+      });
 
-        if (state.lastCommitDate !== today && state.lastCommitDate !== yesterday) {
-          // Streak broken
-          set({ streak: 0 })
-        }
-
-        if (state.lastCommitDate !== today) {
-          set({ dailyTaskCompleted: false })
-        }
-      },
-
-      revealCustomer: (id) => {
-        const state = get()
-        const REVEAL_COST = 15
-
-        if (state.pineapples >= REVEAL_COST) {
-          set((state) => ({
-            pineapples: state.pineapples - REVEAL_COST,
-            potentialCustomers: state.potentialCustomers.map((customer) =>
-              customer.id === id ? { ...customer, revealed: true } : customer,
-            ),
-          }))
-          return true
-        }
-        return false
-      },
-
-      addCustomerToLeads: (customerId) => {
-        const state = get()
-        const customer = state.potentialCustomers.find((c) => c.id === customerId)
-
-        if (customer && customer.revealed) {
-          const newLead: Lead = {
-            id: Date.now().toString(),
-            name: customer.name,
-            relationship: "dont-know",
-            reason: customer.reason,
-            stage: "setup-call",
-          }
-          set((state) => ({
-            leads: [...state.leads, newLead],
-          }))
-        }
-      },
-
-      completeOnboarding: () => {
-        set({ hasSeenOnboarding: true })
-      },
-
-      checkDailyTask: () => {
-        const state = get()
-        const today = new Date().toDateString()
-
-        if (state.lastCommitDate !== today) {
-          set({ dailyTaskCompleted: false })
-        }
-      },
-
-      reopenOnboarding: () => {
-        set({ hasSeenOnboarding: false })
-      },
-    }),
-    {
-      name: "vamo-storage",
-    },
-  ),
-)
+      set({ hasSeenOnboarding: false });
+    } catch (error) {
+      console.error("Failed to reopen onboarding:", error);
+      throw error;
+    }
+  },
+}));
