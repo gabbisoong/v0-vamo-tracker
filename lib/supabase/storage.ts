@@ -82,3 +82,61 @@ export async function getSignedUrl(path: string): Promise<string> {
 
   return data.signedUrl;
 }
+
+const AVATARS_BUCKET = "avatars";
+
+/**
+ * Upload an avatar image to Supabase Storage
+ * @param userId - The user's ID (used for folder organization)
+ * @param file - The image file to upload
+ * @returns The public URL of the uploaded avatar
+ */
+export async function uploadAvatar(
+  userId: string,
+  file: File
+): Promise<string> {
+  // Generate unique filename with timestamp
+  const timestamp = Date.now();
+  const extension = file.name.split(".").pop() ?? "png";
+  const filename = `${timestamp}.${extension}`;
+  const path = `${userId}/${filename}`;
+
+  const { error } = await supabase.storage
+    .from(AVATARS_BUCKET)
+    .upload(path, file, {
+      cacheControl: "3600",
+      upsert: true, // Allow overwriting for avatar updates
+    });
+
+  if (error) {
+    throw new Error(`Failed to upload avatar: ${error.message}`);
+  }
+
+  // Get public URL for avatars (bucket should be public)
+  const { data: urlData } = supabase.storage
+    .from(AVATARS_BUCKET)
+    .getPublicUrl(path);
+
+  return urlData.publicUrl;
+}
+
+/**
+ * Delete an avatar from storage
+ * @param userId - The user's ID
+ * @param avatarUrl - The full URL of the avatar to identify the path
+ */
+export async function deleteAvatar(userId: string, avatarUrl: string): Promise<void> {
+  // Extract the path from the URL
+  const urlParts = avatarUrl.split(`${AVATARS_BUCKET}/`);
+  if (urlParts.length < 2) return;
+
+  const path = urlParts[1];
+
+  const { error } = await supabase.storage
+    .from(AVATARS_BUCKET)
+    .remove([path]);
+
+  if (error) {
+    throw new Error(`Failed to delete avatar: ${error.message}`);
+  }
+}

@@ -117,3 +117,31 @@ export async function getPipelineStats(): Promise<PipelineStats[]> {
 
   return results;
 }
+
+export async function updateAdminProfile(
+  userId: string,
+  updates: { name?: string; avatar?: string }
+): Promise<AdminProfile> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .update({
+      name: updates.name,
+      avatar: updates.avatar,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("user_id", userId)
+    .eq("is_hermes", true)
+    .select("id, name, avatar")
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to update profile: ${error.message}`);
+  }
+
+  return {
+    id: data.id,
+    userId,
+    name: data.name,
+    avatar: data.avatar,
+  };
+}

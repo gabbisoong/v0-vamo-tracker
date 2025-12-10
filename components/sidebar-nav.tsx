@@ -1,14 +1,17 @@
 "use client";
 
+import { useAuth } from "@/hooks/useAuth";
+import { useAppStore } from "@/lib/store";
+import { getProfile } from "@/lib/supabase/db";
+import type { Profile } from "@/lib/supabase/types";
+import { BookOpen, Home, Library, LogOut, Search, Settings, Users } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
-import { Home, BookOpen, Library, Users, Search, User, LogOut } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { CountdownTimer } from "./countdown-timer";
-import { StreakCounter } from "./streak-counter";
 import { PineappleCounter } from "./pineapple-counter";
-import { useAppStore } from "@/lib/store";
-import { useAuth } from "@/hooks/useAuth";
+import { StreakCounter } from "./streak-counter";
 
 const navItems = [
   { href: "/", label: "Home", icon: Home },
@@ -23,6 +26,9 @@ export function SidebarNav() {
   const { findCustomersUnlocked, checkAndUpdateStreak, isInitialized } = useAppStore();
   const { user, signOut } = useAuth();
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (isInitialized) {
@@ -30,7 +36,33 @@ export function SidebarNav() {
     }
   }, [checkAndUpdateStreak, isInitialized]);
 
-  const handleSignOut = async () => {
+  // Load user profile for avatar
+  useEffect(() => {
+    async function loadProfile() {
+      if (!user) return;
+      try {
+        const data = await getProfile(user.id);
+        setProfile(data);
+      } catch {
+        // Silently fail - profile may not exist yet
+      }
+    }
+    void loadProfile();
+  }, [user]);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setIsDropdownOpen(false);
+      }
+    }
+
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  const handleSignOut = useCallback(async () => {
     setIsSigningOut(true);
     try {
       await signOut();
@@ -38,13 +70,26 @@ export function SidebarNav() {
       console.error("Failed to sign out:", error);
     } finally {
       setIsSigningOut(false);
+      setIsDropdownOpen(false);
     }
+  }, [signOut]);
+
+  // Get user display name from profile, metadata, or fallback to email prefix
+  const userMetadata = user?.user_metadata as { full_name?: string } | undefined;
+  const userDisplayName = profile?.name ?? userMetadata?.full_name ?? user?.email?.split("@")[0] ?? "Founder";
+  const userEmail = user?.email ?? "";
+  const userAvatar = profile?.avatar ?? null;
+
+  // Get initials for avatar fallback (Google-style)
+  const getInitials = (name: string): string => {
+    const parts = name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return name.charAt(0).toUpperCase();
   };
 
-  // Get user display name from metadata or fallback to email prefix
-  const userMetadata = user?.user_metadata as { full_name?: string } | undefined;
-  const userDisplayName = userMetadata?.full_name || user?.email?.split("@")[0] || "Founder";
-  const userEmail = user?.email ?? "";
+  const avatarInitials = getInitials(userDisplayName);
 
   return (
     <aside className="fixed left-0 top-0 h-screen w-64 bg-card border-r border-border flex flex-col">
@@ -90,25 +135,56 @@ export function SidebarNav() {
         <PineappleCounter />
       </div>
 
-      {/* User Profile */}
-      <div className="p-4 border-t border-border">
-        <div className="flex items-center gap-3 px-3 py-2">
-          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center flex-shrink-0">
-            <User className="h-5 w-5 text-white" />
+      {/* User Profile with Drop-up Menu */}
+      <div className="p-4 border-t border-border relative" ref={dropdownRef}>
+        {/* Drop-up Menu */}
+        {isDropdownOpen && (
+          <div className="absolute bottom-full left-4 right-4 mb-2 bg-popover border border-border rounded-lg shadow-lg overflow-hidden z-50">
+            <Link
+              href="/profile"
+              onClick={() => setIsDropdownOpen(false)}
+              className="flex items-center gap-2 px-4 py-3 text-sm text-foreground hover:bg-accent transition-colors"
+            >
+              <Settings className="h-4 w-4" />
+              Edit Profile
+            </Link>
+            <div className="border-t border-border" />
+            <button
+              onClick={handleSignOut}
+              disabled={isSigningOut}
+              className="flex items-center gap-2 px-4 py-3 text-sm w-full text-left text-red-600 dark:text-red-400 hover:bg-accent transition-colors disabled:opacity-50"
+            >
+              <LogOut className="h-4 w-4" />
+              {isSigningOut ? "Signing out..." : "Sign out"}
+            </button>
+          </div>
+        )}
+
+        {/* User Profile Button */}
+        <button
+          onClick={() => setIsDropdownOpen(!isDropdownOpen)}
+          className="flex items-center gap-3 px-3 py-2 w-full rounded-lg hover:bg-accent/50 transition-colors text-left"
+        >
+          <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center flex-shrink-0 overflow-hidden">
+            {userAvatar ? (
+              <Image
+                src={userAvatar}
+                alt="avatar"
+                width={40}
+                height={40}
+                className="object-cover w-full h-full"
+              />
+            ) : (
+              <span className="text-white font-semibold text-sm">
+                {avatarInitials}
+              </span>
+            )}
           </div>
           <div className="flex-1 min-w-0">
             <div className="text-sm font-medium text-foreground truncate">{userDisplayName}</div>
             <div className="text-xs text-muted-foreground truncate">{userEmail}</div>
           </div>
-          <button
-            onClick={handleSignOut}
-            disabled={isSigningOut}
-            className="p-2 rounded-lg hover:bg-accent/50 transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
-            title="Sign out"
-          >
-            <LogOut className="h-4 w-4" />
-          </button>
-        </div>
+        </button>
       </div>
     </aside>
   );

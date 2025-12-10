@@ -1,11 +1,12 @@
 import { supabase } from "./client";
 import type {
-  UserStats,
   Evidence,
+  InsertTables,
   Lead,
   PotentialCustomer,
-  InsertTables,
+  Profile,
   UpdateTables,
+  UserStats,
 } from "./types";
 
 // =============================================================================
@@ -15,6 +16,7 @@ import type {
 export async function ensureProfile(userId: string): Promise<void> {
   const { error } = await supabase
     .from("profiles")
+    // @TODO: Object literal may only specify known properties, and 'user_id' does not exist in type 'never[]'
     .upsert(
       { user_id: userId },
       { onConflict: "user_id", ignoreDuplicates: true }
@@ -23,6 +25,45 @@ export async function ensureProfile(userId: string): Promise<void> {
   if (error) {
     throw new Error(`Failed to ensure profile: ${error.message}`);
   }
+}
+
+export async function getProfile(userId: string): Promise<Profile | null> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("*")
+    .eq("user_id", userId)
+    .maybeSingle();
+
+  if (error) {
+    throw new Error(`Failed to fetch profile: ${error.message}`);
+  }
+
+  return data;
+}
+
+export async function updateProfile(
+  userId: string,
+  updates: { name?: string; avatar?: string }
+): Promise<Profile> {
+  const { data, error } = await supabase
+    .from("profiles")
+    /* @TODO
+       Argument of type '{ name: string | undefined; avatar: string | undefined; updated_at: string; }' is not assignable to parameter of type 'never'.
+    */
+    .update({
+      name: updates.name,
+      avatar: updates.avatar,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("user_id", userId)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to update profile: ${error.message}`);
+  }
+
+  return data;
 }
 
 // =============================================================================
@@ -53,6 +94,7 @@ export async function updateUserStats(
   // (e.g., user created before migration was applied)
   const { data, error } = await supabase
     .from("user_stats")
+    // @TODO: Object literal may only specify known properties, and 'user_id' does not exist in type 'never[]'.
     .upsert(
       { user_id: userId, ...updates },
       { onConflict: "user_id" }
@@ -91,6 +133,7 @@ export async function addEvidence(
 ): Promise<Evidence> {
   const { data, error } = await supabase
     .from("evidence")
+    // @TODO: Object literal may only specify known properties, and 'user_id' does not exist in type 'never[]'.
     .insert({ ...evidence, user_id: userId })
     .select()
     .single();
@@ -137,6 +180,7 @@ export async function addLead(
 ): Promise<Lead> {
   const { data, error } = await supabase
     .from("leads")
+    // @TODO: Object literal may only specify known properties, and 'user_id' does not exist in type 'never[]'.
     .insert({ ...lead, user_id: userId })
     .select()
     .single();
@@ -154,6 +198,9 @@ export async function updateLead(
 ): Promise<Lead> {
   const { data, error } = await supabase
     .from("leads")
+    /* @TODO
+      Argument of type 'Partial<Omit<{ id?: string | undefined; user_id?: string | undefined; name?: string | undefined; relationship?: RelationshipType | undefined; reason?: string | null | undefined; stage?: StageType | undefined; created_at?: string | undefined; updated_at?: string | undefined; }, "id" | "user_id">>' is not assignable to parameter of type 'never'.
+    */
     .update(updates)
     .eq("id", leadId)
     .select()
@@ -185,7 +232,7 @@ export async function getPotentialCustomers(): Promise<PotentialCustomer[]> {
   const { data, error } = await supabase
     .from("potential_customers")
     .select("*")
-    .eq("is_template", true)
+    .eq("is_template", false)
     .order("created_at", { ascending: true });
 
   if (error) {
@@ -205,6 +252,7 @@ export async function getUserReveals(userId: string): Promise<string[]> {
     throw new Error(`Failed to fetch user reveals: ${error.message}`);
   }
 
+  // @TODO: Property 'customer_id' does not exist on type 'never'.ts(2339)
   return data?.map((r) => r.customer_id) ?? [];
 }
 
@@ -214,6 +262,8 @@ export async function addReveal(
 ): Promise<void> {
   const { error } = await supabase
     .from("user_reveals")
+    // @TODO: No overload matches this call.
+    // Object literal may only specify known properties, and 'user_id' does not exist in type 'never[]'.
     .insert({ user_id: userId, customer_id: customerId });
 
   if (error) {
