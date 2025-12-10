@@ -6,7 +6,12 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
- 
+  rules: [
+    {
+      test: /\.svg$/,
+      use: ["@svgr/webpack"]
+    }
+  ]
 }
 
 export default nextConfig

@@ -8,13 +8,16 @@ import {
   TableHeader,
   TableRow,
 } from "@/app/(admin)/hermes/components/ui/table";
+import { useSidebar } from "@/app/(admin)/hermes/context/SidebarContext";
+import AppSidebar from "@/app/(admin)/hermes/layout/AppSidebar";
+import Backdrop from "@/app/(admin)/hermes/layout/Backdrop";
 import {
   getAdminStats,
   getPipelineStats,
   getUsers,
   type AdminStats,
   type PipelineStats,
-  type UserRow,
+  type UserRow
 } from "@/lib/supabase/admin";
 import { useEffect, useState } from "react";
 
@@ -99,6 +102,15 @@ export default function AdminDashboard() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const { isExpanded, isHovered, isMobileOpen } = useSidebar();
+
+  // Dynamic class for main content margin based on sidebar state
+  const mainContentMargin = isMobileOpen
+    ? "ml-0"
+    : isExpanded || isHovered
+    ? "lg:ml-[290px]"
+    : "lg:ml-[90px]";
+
   useEffect(() => {
     async function load() {
       try {
@@ -138,139 +150,143 @@ export default function AdminDashboard() {
   const today = new Date().toISOString().split("T")[0];
 
   return (
-    <div className="space-y-6 p-6">
-      <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
-        Admin Dashboard
-      </h1>
+    <>
+      <AppSidebar />
+      <Backdrop />
+      <div className={`space-y-6 p-6 max-w-(--breakpoint-2xl) ${mainContentMargin}`}>
+        <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
+          Admin Dashboard
+        </h1>
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard label="Total Users" value={stats?.totalUsers ?? 0} />
-        <StatCard
-          label="Active Today"
-          value={stats?.activeToday ?? 0}
-          subtitle={`${stats?.totalUsers ? Math.round(((stats.activeToday ?? 0) / stats.totalUsers) * 100) : 0}% of users`}
-        />
-        <StatCard label="Total Evidence" value={stats?.totalEvidence ?? 0} />
-        <StatCard
-          label="Secured Customers"
-          value={stats?.securedLeads ?? 0}
-          subtitle="Across all users"
-        />
-      </div>
-
-      <PipelineBar stats={pipeline} />
-
-      <div className="rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
-        <div className="border-b border-gray-100 px-5 py-4 dark:border-white/[0.05]">
-          <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
-            Users ({users.length})
-          </h3>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard label="Total Users" value={stats?.totalUsers ?? 0} />
+          <StatCard
+            label="Active Today"
+            value={stats?.activeToday ?? 0}
+            subtitle={`${stats?.totalUsers ? Math.round(((stats.activeToday ?? 0) / stats.totalUsers) * 100) : 0}% of users`}
+          />
+          <StatCard label="Total Evidence" value={stats?.totalEvidence ?? 0} />
+          <StatCard
+            label="Secured Customers"
+            value={stats?.securedLeads ?? 0}
+            subtitle="Across all users"
+          />
         </div>
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader className="border-b border-gray-100 dark:border-white/[0.05]">
-              <TableRow>
-                <TableCell
-                  isHeader
-                  className="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
-                >
-                  User ID
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
-                >
-                  Email
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
-                >
-                  Streak
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
-                >
-                  Pineapples
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
-                >
-                  Last Active
-                </TableCell>
-                <TableCell
-                  isHeader
-                  className="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
-                >
-                  Status
-                </TableCell>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
-              {users.map((user) => {
-                const isActiveToday = user.lastCommitDate === today;
-                const daysSinceActive = user.lastCommitDate
-                  ? Math.floor(
-                      (Date.now() - new Date(user.lastCommitDate).getTime()) /
-                        (1000 * 60 * 60 * 24)
-                    )
-                  : null;
 
-                return (
-                  <TableRow key={user.userId}>
-                    <TableCell className="px-5 py-4 text-sm text-gray-700 dark:text-gray-300">
-                      <code className="rounded bg-gray-100 px-1.5 py-0.5 text-xs dark:bg-gray-800">
-                        {user.userId.slice(0, 8)}
-                      </code>
-                    </TableCell>
-                    <TableCell className="px-5 py-4 text-sm text-gray-700 dark:text-gray-300">
-                      {user.email}
-                    </TableCell>
-                    <TableCell className="px-5 py-4 text-sm text-gray-700 dark:text-gray-300">
-                      {user.streak} days
-                    </TableCell>
-                    <TableCell className="px-5 py-4 text-sm text-gray-700 dark:text-gray-300">
-                      {user.pineapples} 🍍
-                    </TableCell>
-                    <TableCell className="px-5 py-4 text-sm text-gray-500 dark:text-gray-400">
-                      {user.lastCommitDate ?? "Never"}
-                    </TableCell>
-                    <TableCell className="px-5 py-4">
-                      <Badge
-                        size="sm"
-                        color={
-                          isActiveToday
-                            ? "success"
-                            : daysSinceActive !== null && daysSinceActive <= 1
-                              ? "warning"
-                              : "error"
-                        }
-                      >
-                        {isActiveToday
-                          ? "Active"
-                          : daysSinceActive !== null
-                            ? `${daysSinceActive}d ago`
-                            : "Inactive"}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-              {users.length === 0 && (
+        <PipelineBar stats={pipeline} />
+
+        <div className="rounded-xl border border-gray-200 bg-white dark:border-white/[0.05] dark:bg-white/[0.03]">
+          <div className="border-b border-gray-100 px-5 py-4 dark:border-white/[0.05]">
+            <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">
+              Users ({users.length})
+            </h3>
+          </div>
+          <div className="overflow-x-auto">
+            <Table>
+              <TableHeader className="border-b border-gray-100 dark:border-white/[0.05]">
                 <TableRow>
                   <TableCell
-                    className="px-5 py-8 text-center text-sm text-gray-500 dark:text-gray-400"
+                    isHeader
+                    className="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
                   >
-                    No users yet
+                    User ID
+                  </TableCell>
+                  <TableCell
+                    isHeader
+                    className="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
+                  >
+                    Email
+                  </TableCell>
+                  <TableCell
+                    isHeader
+                    className="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
+                  >
+                    Streak
+                  </TableCell>
+                  <TableCell
+                    isHeader
+                    className="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
+                  >
+                    Pineapples
+                  </TableCell>
+                  <TableCell
+                    isHeader
+                    className="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
+                  >
+                    Last Active
+                  </TableCell>
+                  <TableCell
+                    isHeader
+                    className="px-5 py-3 text-left text-xs font-medium text-gray-500 dark:text-gray-400"
+                  >
+                    Status
                   </TableCell>
                 </TableRow>
-              )}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody className="divide-y divide-gray-100 dark:divide-white/[0.05]">
+                {users.map((user) => {
+                  const isActiveToday = user.lastCommitDate === today;
+                  const daysSinceActive = user.lastCommitDate
+                    ? Math.floor(
+                        (Date.now() - new Date(user.lastCommitDate).getTime()) /
+                          (1000 * 60 * 60 * 24)
+                      )
+                    : null;
+
+                  return (
+                    <TableRow key={user.userId}>
+                      <TableCell className="px-5 py-4 text-sm text-gray-700 dark:text-gray-300">
+                        <code className="rounded bg-gray-100 px-1.5 py-0.5 text-xs dark:bg-gray-800">
+                          {user.userId.slice(0, 8)}
+                        </code>
+                      </TableCell>
+                      <TableCell className="px-5 py-4 text-sm text-gray-700 dark:text-gray-300">
+                        {user.email}
+                      </TableCell>
+                      <TableCell className="px-5 py-4 text-sm text-gray-700 dark:text-gray-300">
+                        {user.streak} days
+                      </TableCell>
+                      <TableCell className="px-5 py-4 text-sm text-gray-700 dark:text-gray-300">
+                        {user.pineapples} 🍍
+                      </TableCell>
+                      <TableCell className="px-5 py-4 text-sm text-gray-500 dark:text-gray-400">
+                        {user.lastCommitDate ?? "Never"}
+                      </TableCell>
+                      <TableCell className="px-5 py-4">
+                        <Badge
+                          size="sm"
+                          color={
+                            isActiveToday
+                              ? "success"
+                              : daysSinceActive !== null && daysSinceActive <= 1
+                                ? "warning"
+                                : "error"
+                          }
+                        >
+                          {isActiveToday
+                            ? "Active"
+                            : daysSinceActive !== null
+                              ? `${daysSinceActive}d ago`
+                              : "Inactive"}
+                        </Badge>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
+                {users.length === 0 && (
+                  <TableRow>
+                    <TableCell
+                      className="px-5 py-8 text-center text-sm text-gray-500 dark:text-gray-400"
+                    >
+                      No users yet
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </div>
       </div>
-    </div>
+    </>
   );
 }

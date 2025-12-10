@@ -1,4 +1,4 @@
-"use client";
+"use client"
 import { ThemeToggleButton } from "@/app/(admin)/hermes/components/common/ThemeToggleButton";
 import NotificationDropdown from "@/app/(admin)/hermes/components/header/NotificationDropdown";
 import UserDropdown from "@/app/(admin)/hermes/components/header/UserDropdown";
@@ -8,7 +8,7 @@ import Link from "next/link";
 import React, { useEffect, useRef, useState } from "react";
 
 const AppHeader: React.FC = () => {
-  const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(false);
+  const [isApplicationMenuOpen, setApplicationMenuOpen] = useState(true);
 
   const { isMobileOpen, toggleSidebar, toggleMobileSidebar } = useSidebar();
 
@@ -37,7 +37,7 @@ const AppHeader: React.FC = () => {
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-    };
+    }
   }, []);
 
   return (

@@ -2,6 +2,7 @@
 
 import { SidebarProvider } from "@/app/(admin)/hermes/context/SidebarContext";
 import { ThemeProvider } from "@/app/(admin)/hermes/context/ThemeContext";
+import AppHeader from "@/app/(admin)/hermes/layout/AppHeader";
 import { AdminGuard } from "@/components/admin-guard";
 import { Outfit } from "next/font/google";
 import "./globals.css";
@@ -17,11 +18,14 @@ export default function HermesLayout({
 }) {
   return (
     <AdminGuard>
-      <div className={`${outfit.className} dark:bg-gray-900`}>
-        <ThemeProvider>
-          <SidebarProvider>{children}</SidebarProvider>
-        </ThemeProvider>
-      </div>
+      <ThemeProvider>
+        <SidebarProvider>
+          <div className={`${outfit.className} min-h-screen dark:bg-gray-900`}>
+            <AppHeader />
+            {children}
+          </div>
+        </SidebarProvider>
+      </ThemeProvider>
     </AdminGuard>
   );
 }

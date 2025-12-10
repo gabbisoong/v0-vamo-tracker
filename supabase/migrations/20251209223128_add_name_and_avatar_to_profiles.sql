@@ -1,0 +1,5 @@
+ALTER TABLE public.profiles
+ADD COLUMN IF NOT EXISTS name TEXT DEFAULT '' NOT NULL;
+
+ALTER TABLE public.profiles
+ADD COLUMN IF NOT EXISTS avatar TEXT;

@@ -17,6 +17,8 @@ export interface Database {
         Row: {
           id: string
           user_id: string
+          name: string
+          avatar?: string
           is_hermes: boolean
           created_at: string
           updated_at: string
@@ -24,6 +26,8 @@ export interface Database {
         Insert: {
           id?: string
           user_id: string
+          name?: string
+          avatar?: string
           is_hermes?: boolean
           created_at?: string
           updated_at?: string
@@ -31,6 +35,8 @@ export interface Database {
         Update: {
           id?: string
           user_id?: string
+          name?: string
+          avatar?: string
           is_hermes?: boolean
           created_at?: string
           updated_at?: string

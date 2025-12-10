@@ -19,6 +19,13 @@ export interface UserRow {
   createdAt: string;
 }
 
+export interface AdminProfile {
+  id: string;
+  userId: string;
+  name?: string | null;
+  avatar?: string | null;
+}
+
 export interface PipelineStats {
   stage: string;
   count: number;
@@ -66,6 +73,26 @@ export async function getUsers(): Promise<UserRow[]> {
     lastCommitDate: s.last_commit_date,
     createdAt: s.created_at,
   }));
+}
+
+export async function getAdminProfile(userId: string): Promise<AdminProfile | null> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id, name, avatar")
+    .eq("user_id", userId)
+    .eq("is_hermes", true)
+    .maybeSingle();
+
+  if (error || !data) return null;
+
+  const { id, name, avatar } = data;
+
+  return {
+    userId,
+    id: String(id),
+    name: name,
+    avatar: avatar ?? ''
+  };
 }
 
 export async function getPipelineStats(): Promise<PipelineStats[]> {

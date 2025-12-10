@@ -2,8 +2,8 @@
 import Checkbox from "@/app/(admin)/hermes/components/form/input/Checkbox";
 import Input from "@/app/(admin)/hermes/components/form/input/InputField";
 import Label from "@/app/(admin)/hermes/components/form/Label";
+import { ChevronLeftIcon, EyeCloseIcon, EyeIcon } from "@/app/(admin)/hermes/components/icons";
 import Button from "@/app/(admin)/hermes/components/ui/button/Button";
-import { ChevronLeftIcon, EyeCloseIcon, EyeIcon } from "@/app/(admin)/hermes/icons";
 import Link from "next/link";
 import { useState } from "react";
 
