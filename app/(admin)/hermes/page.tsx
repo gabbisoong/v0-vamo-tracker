@@ -153,7 +153,7 @@ export default function AdminDashboard() {
     <>
       <AppSidebar />
       <Backdrop />
-      <div className={`space-y-6 p-6 max-w-(--breakpoint-2xl) ${mainContentMargin}`}>
+      <div className={`space-y-6 p-6 motion-reduce:transition-none transition-colors duration-400 max-w-(--breakpoint-2xl) ${mainContentMargin}`}>
         <h1 className="text-2xl font-semibold text-gray-900 dark:text-white">
           Admin Dashboard
         </h1>

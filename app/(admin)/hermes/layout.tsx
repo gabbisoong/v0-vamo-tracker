@@ -20,7 +20,7 @@ export default function HermesLayout({
     <AdminGuard>
       <ThemeProvider>
         <SidebarProvider>
-          <div className={`${outfit.className} min-h-screen dark:bg-gray-900`}>
+          <div className={`${outfit.className} min-h-screen -mt-[20px] bg-white motion-reduce:transition-none transition-colors duration-400 dark:bg-gray-900`}>
             <AppHeader />
             {children}
           </div>
