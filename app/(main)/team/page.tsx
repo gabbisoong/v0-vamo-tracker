@@ -2,10 +2,11 @@
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useToast } from "@/hooks/use-toast";
 import { getAllProfiles } from "@/lib/supabase/db";
 import type { Profile } from "@/lib/supabase/types";
 import { formatLocalTime } from "@/lib/utils";
-import { Github, Linkedin, Mail, MapPin, Twitter } from "lucide-react";
+import { Github, Linkedin, Mail, MapPin, Twitter, UserPlus } from "lucide-react";
 import Image from "next/image";
 import posthog from "posthog-js";
 import { useEffect, useState } from "react";
@@ -167,6 +168,14 @@ export default function TeamPage() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const { toast } = useToast();
+
+  const handleInvite = () => {
+    toast({
+      title: "Coming soon!",
+      description: "Team invitations will be available in a future update.",
+    });
+  };
 
   useEffect(() => {
     async function loadProfiles() {
@@ -209,11 +218,20 @@ export default function TeamPage() {
 
   return (
     <div className="p-6 max-w-5xl mx-auto">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold font-serif text-foreground">Team</h1>
-        <p className="text-muted-foreground mt-1">
-          Meet the founders building the future
-        </p>
+      <div className="mb-8 flex items-start justify-between">
+        <div>
+          <h1 className="text-3xl font-bold font-serif text-foreground">Team</h1>
+          <p className="text-muted-foreground mt-1">
+            Meet the founders building the future
+          </p>
+        </div>
+        <Button
+          onClick={handleInvite}
+          className="bg-emerald-600 hover:bg-emerald-700 gap-2"
+        >
+          <UserPlus className="h-4 w-4" />
+          Invite team member
+        </Button>
       </div>
 
       {profiles.length === 0 ? (
