@@ -5,7 +5,7 @@
 ### Analytics (PostHog)
 
 - [x] Install posthog-js
-- [ ] Add PostHogProvider to app layout
+- [x] Add PostHogProvider to app layout
 - [ ] Track key events:
   - `signup_started`, `signup_completed`
   - `evidence_submitted`
@@ -13,12 +13,13 @@
   - `customer_revealed`
   - `lead_added`, `lead_stage_changed`
   - `feature_unlocked` (find_customers, reddit_page)
-- [ ] Set up user identification (after auth)
+- [x] Set up user identification (after auth)
 - [ ] Consider: feature flags for gradual rollout
 
-## Hermes - Lead Mgmt
+## Hermes - Lead Mgmt [FIXED]
 
-- Adding new potential customer: 'Failed to add potential customer: new row violates row-level security policy for table "potential_customers"'
+- [x] Adding new potential customer: 'Failed to add potential customer: new row violates row-level security policy for table "potential_customers"'
+  - **Fix:** Added RLS INSERT/UPDATE/DELETE policies for admins in migration `20251211034731_add_admin_potential_customers_policies.sql`
 - "Fill in from template" functionality in Add New Customer form
   - Dropdown with template potential customers
   - Select one to fill in the form
@@ -207,3 +208,49 @@ SELECT cron.schedule(
   $$
 );
 ```
+
+---
+
+# Completed Fixes (Pass 4)
+
+## Files Created
+
+### `supabase/migrations/20251211034731_add_admin_potential_customers_policies.sql`
+
+- Added RLS policies for `potential_customers` table:
+  - `Admins can insert potential customers` - INSERT policy using `is_admin()` function
+  - `Admins can update potential customers` - UPDATE policy using `is_admin()` function
+  - `Admins can delete potential customers` - DELETE policy using `is_admin()` function
+- **Requires `yarn supabase db push` to apply**
+
+### `app/(main)/auth/signout/route.ts`
+
+- Created `/auth/signout` API route for signout functionality
+- Supports both GET and POST methods
+- Signs out via Supabase and redirects to `/auth`
+
+## Files Modified
+
+### `lib/supabase/db.ts`
+
+- Changed `addReveal()` return type from `Promise<void>` to `Promise<boolean>`
+- Now returns `true` if reveal was newly inserted, `false` if already revealed (duplicate)
+- Fixes issue where pineapples were deducted even for duplicate reveals
+
+### `lib/store.ts`
+
+- Updated `revealCustomer()` to check if reveal was actually new before deducting pineapples
+- Added local state check to avoid unnecessary DB call if already revealed
+- Only deducts pineapples (15) for genuinely new reveals
+
+### `components/sidebar-nav.tsx`
+
+- Added `useRouter` import for explicit redirect after signout
+- Added `reset` from store to clear local state on signout
+- `handleSignOut` now calls `reset()` and `router.push("/auth")` after successful signout
+
+## Pending Migrations
+
+- [x] `20251210181611_add_phone_to_profiles.sql` - Adds phone column to profiles
+- [x] `20251211034731_add_admin_potential_customers_policies.sql` - Adds admin RLS policies for potential_customers
+

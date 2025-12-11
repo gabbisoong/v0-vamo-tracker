@@ -42,7 +42,7 @@
 - Allow users to upload their avatar during signup
 - Allow them to edit it in the profile page
 
-## "Your Progress" [Edit - this is working]
+## "Your Progress" [DONE (Non-issue)]
 
 - In app/(main)/page.tsx
 - Not correctly displaying record of the days a user added diary entries
@@ -54,7 +54,8 @@
 - Check for bugs in the (main) route
 - Document them here
 
-### Bug Fixes Applied:
+### Bug Fixes Applied
+
 - `components/reveal-customer-tile.tsx`: Fixed `handleReveal` to properly `await` the async `revealCustomer` function (was not awaiting the Promise, causing race conditions)
 
 ## Supabase Updates [DONE]

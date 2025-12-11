@@ -7,7 +7,7 @@ import type { Profile } from "@/lib/supabase/types";
 import { BookOpen, Home, Library, LogOut, Search, Settings, Users } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import posthog from "posthog-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CountdownTimer } from "./countdown-timer";
@@ -24,7 +24,8 @@ const navItems = [
 
 export function SidebarNav() {
   const pathname = usePathname();
-  const { findCustomersUnlocked, checkAndUpdateStreak, isInitialized } = useAppStore();
+  const router = useRouter();
+  const { findCustomersUnlocked, checkAndUpdateStreak, isInitialized, reset } = useAppStore();
   const { user, signOut } = useAuth();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
@@ -72,6 +73,8 @@ export function SidebarNav() {
     setIsSigningOut(true);
     try {
       await signOut();
+      reset(); // Clear local store state
+      router.push("/auth");
     } catch (error) {
       console.error("Failed to sign out:", error);
       posthog.captureException(error, {
@@ -83,7 +86,7 @@ export function SidebarNav() {
       setIsSigningOut(false);
       setIsDropdownOpen(false);
     }
-  }, [signOut]);
+  }, [signOut, reset, router]);
 
   // Get user display name from profile, metadata, or fallback to email prefix
   const userMetadata = user?.user_metadata as { full_name?: string } | undefined;

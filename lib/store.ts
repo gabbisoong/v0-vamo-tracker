@@ -360,11 +360,28 @@ export const useAppStore = create<AppState>()((set, get) => ({
       return false;
     }
 
-    const newPineapples = state.pineapples - REVEAL_COST;
+    // Check if already revealed locally to avoid unnecessary DB call
+    const customer = state.potentialCustomers.find((c) => c.id === id);
+    if (customer?.revealed) {
+      return false;
+    }
 
     try {
-      // Add reveal to database
-      await db.addReveal(state.userId, id);
+      // Try to add reveal to database - returns false if already revealed
+      const wasNewReveal = await db.addReveal(state.userId, id);
+
+      if (!wasNewReveal) {
+        // Already revealed (duplicate) - don't charge pineapples, just update local state
+        set((s) => ({
+          potentialCustomers: s.potentialCustomers.map((c) =>
+            c.id === id ? { ...c, revealed: true } : c
+          ),
+        }));
+        return false;
+      }
+
+      // New reveal - deduct pineapples
+      const newPineapples = state.pineapples - REVEAL_COST;
 
       // Update pineapples in database
       await db.updateUserStats(state.userId, {
@@ -374,8 +391,8 @@ export const useAppStore = create<AppState>()((set, get) => ({
       // Update local state
       set((s) => ({
         pineapples: newPineapples,
-        potentialCustomers: s.potentialCustomers.map((customer) =>
-          customer.id === id ? { ...customer, revealed: true } : customer
+        potentialCustomers: s.potentialCustomers.map((c) =>
+          c.id === id ? { ...c, revealed: true } : c
         ),
       }));
 

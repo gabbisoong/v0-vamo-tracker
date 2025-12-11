@@ -246,19 +246,25 @@ export async function getUserReveals(userId: string): Promise<string[]> {
   return data?.map((r) => r.customer_id) ?? [];
 }
 
+/**
+ * Add a reveal for a customer.
+ * @returns true if the reveal was newly inserted, false if already revealed (duplicate)
+ */
 export async function addReveal(
   userId: string,
   customerId: string
-): Promise<void> {
+): Promise<boolean> {
   const { error } = await supabase
     .from("user_reveals")
     .insert({ user_id: userId, customer_id: customerId });
 
   if (error) {
-    // Ignore duplicate key errors (user already revealed this customer)
-    if (error.code === "23505") return;
+    // Duplicate key error = user already revealed this customer
+    if (error.code === "23505") return false;
     throw new Error(`Failed to add reveal: ${error.message}`);
   }
+
+  return true;
 }
 
 // =============================================================================
