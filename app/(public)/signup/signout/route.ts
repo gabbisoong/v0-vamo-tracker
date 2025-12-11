@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
     await supabase.auth.signOut();
   }
 
-  return NextResponse.redirect(new URL("/auth", requestUrl.origin));
+  return NextResponse.redirect(new URL("/", requestUrl.origin));
 }
 
 export async function POST(request: NextRequest) {

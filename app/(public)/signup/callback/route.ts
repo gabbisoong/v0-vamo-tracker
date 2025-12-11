@@ -11,7 +11,7 @@ export async function GET(request: NextRequest) {
     const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_API_KEY;
 
     if (!supabaseUrl || !supabaseAnonKey) {
-      return NextResponse.redirect(new URL("/auth?error=config", requestUrl.origin));
+      return NextResponse.redirect(new URL("/signup?error=config", requestUrl.origin));
     }
 
     const supabase = createClient(supabaseUrl, supabaseAnonKey);
@@ -19,10 +19,10 @@ export async function GET(request: NextRequest) {
     const { error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (error) {
-      return NextResponse.redirect(new URL("/auth?error=auth", requestUrl.origin));
+      return NextResponse.redirect(new URL("/signup?error=auth", requestUrl.origin));
     }
   }
 
   // Redirect to the complete-profile page to handle name/avatar sync
-  return NextResponse.redirect(new URL("/auth/complete-profile", requestUrl.origin));
+  return NextResponse.redirect(new URL("/signup/complete-profile", requestUrl.origin));
 }

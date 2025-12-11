@@ -87,7 +87,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
         options: {
           // Redirect to the app after clicking the magic link
           emailRedirectTo: typeof window !== 'undefined'
-            ? `${window.location.origin}/auth/callback`
+            ? `${window.location.origin}/signup/callback`
             : undefined,
           // Store the name in user metadata if provided
           data: name ? { full_name: name } : undefined,

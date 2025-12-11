@@ -1,12 +1,34 @@
-export function formatDate(date: Date): string {
-  return date.toLocaleDateString('en-US', {
-    weekday: 'long',
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  });
+import posthog from "posthog-js";
+
+interface LocalTimeArgs {
+  date?: Date;
+  timezone?: string;
+  options?: Partial<Intl.DateTimeFormatOptions>;
 }
 
-export function formatDateTime(date: Date): string {
-  return date.toLocaleString();
+export const formatLocalTime = (args: LocalTimeArgs): string => {
+  const {
+    date = new Date(),
+    timezone = 'America/New_York',
+    options = {}
+  } = args;
+
+  try {
+    return date.toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+      ...options,
+      timeZone: timezone,
+    });
+  } catch (error) {
+    if (error instanceof RangeError) {
+      console.warn(`Formatting failed: ${error.message}`);
+      posthog.captureException(error, {
+        args
+      });
+    }
+
+    return "";
+  }
 }

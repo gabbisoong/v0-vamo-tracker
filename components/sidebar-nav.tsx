@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useAppStore } from "@/lib/store";
 import { getProfile } from "@/lib/supabase/db";
 import type { Profile } from "@/lib/supabase/types";
-import { BookOpen, Home, Library, LogOut, Search, Settings, Users } from "lucide-react";
+import { BookOpen, Home, Library, LogOut, Search, Settings, Users, UsersRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -15,10 +15,11 @@ import { PineappleCounter } from "./pineapple-counter";
 import { StreakCounter } from "./streak-counter";
 
 const navItems = [
-  { href: "/", label: "Home", icon: Home },
+  { href: "/dashboard", label: "Home", icon: Home },
   { href: "/diary", label: "Diary", icon: BookOpen },
   { href: "/library", label: "Library", icon: Library },
   { href: "/leads", label: "Leads", icon: Users },
+  { href: "/team", label: "Team", icon: UsersRound },
   { href: "/find-customers", label: "Find Customers", icon: Search, requiresUnlock: true },
 ];
 
@@ -74,7 +75,7 @@ export function SidebarNav() {
     try {
       await signOut();
       reset(); // Clear local store state
-      router.push("/auth");
+      router.push("/");
     } catch (error) {
       console.error("Failed to sign out:", error);
       posthog.captureException(error, {
@@ -109,7 +110,7 @@ export function SidebarNav() {
     <aside className="fixed left-0 top-0 h-screen w-64 bg-card border-r border-border flex flex-col">
       {/* Logo */}
       <div className="p-6 border-b border-border">
-        <Link href="/" className="text-3xl font-bold font-serif text-foreground">
+        <Link href="/dashboard" className="text-3xl font-bold font-serif text-foreground">
           Vamo
         </Link>
         <p className="text-xs text-muted-foreground mt-1">100 Days to $100K</p>

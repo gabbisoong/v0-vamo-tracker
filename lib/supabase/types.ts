@@ -108,30 +108,51 @@ export type Database = {
         Row: {
           avatar: string | null
           created_at: string
+          email: string | null
+          github_url: string | null
           id: string
           is_hermes: boolean
+          linkedin_url: string | null
+          location: string | null
           name: string
           phone: string | null
+          role: string | null
+          timezone: string | null
+          twitter_url: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
           avatar?: string | null
           created_at?: string
+          email?: string | null
+          github_url?: string | null
           id?: string
           is_hermes?: boolean
+          linkedin_url?: string | null
+          location?: string | null
           name?: string
           phone?: string | null
+          role?: string | null
+          timezone?: string | null
+          twitter_url?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
           avatar?: string | null
           created_at?: string
+          email?: string | null
+          github_url?: string | null
           id?: string
           is_hermes?: boolean
+          linkedin_url?: string | null
+          location?: string | null
           name?: string
           phone?: string | null
+          role?: string | null
+          timezone?: string | null
+          twitter_url?: string | null
           updated_at?: string
           user_id?: string
         }

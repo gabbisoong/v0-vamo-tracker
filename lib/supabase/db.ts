@@ -40,16 +40,26 @@ export async function getProfile(userId: string): Promise<Profile | null> {
   return data;
 }
 
+export interface ProfileUpdates {
+  name?: string;
+  avatar?: string;
+  phone?: string;
+  linkedin_url?: string;
+  github_url?: string;
+  twitter_url?: string;
+  timezone?: string;
+  role?: string;
+  location?: string;
+}
+
 export async function updateProfile(
   userId: string,
-  updates: { name?: string; avatar?: string; phone?: string }
+  updates: ProfileUpdates
 ): Promise<Profile> {
   const { data, error } = await supabase
     .from("profiles")
     .update({
-      name: updates.name,
-      avatar: updates.avatar,
-      phone: updates.phone,
+      ...updates,
       updated_at: new Date().toISOString(),
     })
     .eq("user_id", userId)
@@ -61,6 +71,24 @@ export async function updateProfile(
   }
 
   return data;
+}
+
+/**
+ * Get all profiles for team page display
+ * Only returns profiles with names set (to filter out incomplete profiles)
+ */
+export async function getAllProfiles(): Promise<Profile[]> {
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("*")
+    .neq("name", "")
+    .order("name", { ascending: true });
+
+  if (error) {
+    throw new Error(`Failed to fetch profiles: ${error.message}`);
+  }
+
+  return data ?? [];
 }
 
 // =============================================================================

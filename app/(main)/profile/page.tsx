@@ -8,11 +8,30 @@ import { useAuth } from "@/hooks/useAuth";
 import { getProfile, updateProfile } from "@/lib/supabase/db";
 import { uploadAvatar } from "@/lib/supabase/storage";
 import type { Profile } from "@/lib/supabase/types";
-import { ArrowLeft, Camera } from "lucide-react";
+import { ArrowLeft, Camera, Github, Linkedin, MapPin, Twitter } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import posthog from "posthog-js";
 import { useEffect, useRef, useState } from "react";
+
+// Common timezone options
+const TIMEZONE_OPTIONS = [
+  { value: "", label: "Select timezone..." },
+  { value: "America/New_York", label: "Eastern Time (ET)" },
+  { value: "America/Chicago", label: "Central Time (CT)" },
+  { value: "America/Denver", label: "Mountain Time (MT)" },
+  { value: "America/Los_Angeles", label: "Pacific Time (PT)" },
+  { value: "America/Anchorage", label: "Alaska Time (AKT)" },
+  { value: "Pacific/Honolulu", label: "Hawaii Time (HT)" },
+  { value: "Europe/London", label: "London (GMT/BST)" },
+  { value: "Europe/Paris", label: "Central Europe (CET)" },
+  { value: "Europe/Berlin", label: "Berlin (CET)" },
+  { value: "Asia/Tokyo", label: "Tokyo (JST)" },
+  { value: "Asia/Shanghai", label: "Shanghai (CST)" },
+  { value: "Asia/Singapore", label: "Singapore (SGT)" },
+  { value: "Asia/Dubai", label: "Dubai (GST)" },
+  { value: "Australia/Sydney", label: "Sydney (AEST)" },
+];
 
 export default function ProfilePage() {
   const { user } = useAuth();
@@ -22,10 +41,21 @@ export default function ProfilePage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
+  // Basic info
   const [name, setName] = useState("");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // Team info
+  const [role, setRole] = useState("");
+  const [location, setLocation] = useState("");
+  const [timezone, setTimezone] = useState("");
+
+  // Social links
+  const [linkedinUrl, setLinkedinUrl] = useState("");
+  const [githubUrl, setGithubUrl] = useState("");
+  const [twitterUrl, setTwitterUrl] = useState("");
 
   const userEmail = user?.email ?? "";
 
@@ -37,9 +67,15 @@ export default function ProfilePage() {
         const data = await getProfile(user.id);
         setProfile(data);
         setName(data?.name ?? "");
+        setRole(data?.role ?? "");
+        setLocation(data?.location ?? "");
+        setTimezone(data?.timezone ?? "");
+        setLinkedinUrl(data?.linkedin_url ?? "");
+        setGithubUrl(data?.github_url ?? "");
+        setTwitterUrl(data?.twitter_url ?? "");
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load profile");
-        posthog.captureException(error, {
+        posthog.captureException(err, {
           action: 'load profile',
           route: 'profile',
           routeGroup: 'main'
@@ -88,6 +124,12 @@ export default function ProfilePage() {
       const updated = await updateProfile(user.id, {
         name: name || undefined,
         avatar: avatarUrl,
+        role: role || undefined,
+        location: location || undefined,
+        timezone: timezone || undefined,
+        linkedin_url: linkedinUrl || undefined,
+        github_url: githubUrl || undefined,
+        twitter_url: twitterUrl || undefined,
       });
 
       setProfile(updated);
@@ -99,6 +141,10 @@ export default function ProfilePage() {
       posthog.capture("profile_updated", {
         updated_name: !!name,
         updated_avatar: !!avatarFile,
+        updated_role: !!role,
+        updated_location: !!location,
+        updated_timezone: !!timezone,
+        updated_social_links: !!(linkedinUrl || githubUrl || twitterUrl),
       });
 
       // Clear success message after 3 seconds
@@ -106,7 +152,7 @@ export default function ProfilePage() {
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save profile");
 
-      posthog.captureException(error, {
+      posthog.captureException(err, {
         action: 'update profile',
         route: 'profile',
         routeGroup: 'main',
@@ -131,18 +177,18 @@ export default function ProfilePage() {
   return (
     <div className="p-6 max-w-2xl mx-auto">
       <Link
-        href="/"
+        href="/dashboard"
         className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground mb-6"
       >
         <ArrowLeft className="h-4 w-4" />
-        Back to Home
+        Back to Dashboard
       </Link>
 
       <Card>
         <CardHeader>
           <CardTitle className="text-2xl font-serif">Edit Profile</CardTitle>
           <CardDescription>
-            Update your profile photo and display name
+            Update your profile info, social links, and team visibility
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -211,6 +257,123 @@ export default function ProfilePage() {
             </p>
           </div>
 
+          {/* Team Info Section */}
+          <div className="pt-4 border-t border-border">
+            <h3 className="text-lg font-semibold mb-4">Team Profile</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              This information will be visible on the Team page
+            </p>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              {/* Role */}
+              <div className="space-y-2">
+                <Label htmlFor="role">Role / Title</Label>
+                <Input
+                  id="role"
+                  type="text"
+                  value={role}
+                  onChange={(e) => setRole(e.target.value)}
+                  placeholder="e.g. Product Manager"
+                />
+              </div>
+
+              {/* Location */}
+              <div className="space-y-2">
+                <Label htmlFor="location">
+                  <span className="flex items-center gap-1">
+                    <MapPin className="h-3 w-3" />
+                    Location
+                  </span>
+                </Label>
+                <Input
+                  id="location"
+                  type="text"
+                  value={location}
+                  onChange={(e) => setLocation(e.target.value)}
+                  placeholder="e.g. New York, NY"
+                />
+              </div>
+
+              {/* Timezone */}
+              <div className="space-y-2 sm:col-span-2">
+                <Label htmlFor="timezone">Timezone</Label>
+                <select
+                  id="timezone"
+                  value={timezone}
+                  onChange={(e) => setTimezone(e.target.value)}
+                  className="w-full h-10 px-3 rounded-md border border-input bg-background text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                >
+                  {TIMEZONE_OPTIONS.map((tz) => (
+                    <option key={tz.value} value={tz.value}>
+                      {tz.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          {/* Social Links Section */}
+          <div className="pt-4 border-t border-border">
+            <h3 className="text-lg font-semibold mb-4">Social Links</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Add your social profiles so teammates can connect with you
+            </p>
+
+            <div className="space-y-4">
+              {/* LinkedIn */}
+              <div className="space-y-2">
+                <Label htmlFor="linkedin">
+                  <span className="flex items-center gap-1">
+                    <Linkedin className="h-3 w-3" />
+                    LinkedIn
+                  </span>
+                </Label>
+                <Input
+                  id="linkedin"
+                  type="url"
+                  value={linkedinUrl}
+                  onChange={(e) => setLinkedinUrl(e.target.value)}
+                  placeholder="https://linkedin.com/in/yourprofile"
+                />
+              </div>
+
+              {/* GitHub */}
+              <div className="space-y-2">
+                <Label htmlFor="github">
+                  <span className="flex items-center gap-1">
+                    <Github className="h-3 w-3" />
+                    GitHub
+                  </span>
+                </Label>
+                <Input
+                  id="github"
+                  type="url"
+                  value={githubUrl}
+                  onChange={(e) => setGithubUrl(e.target.value)}
+                  placeholder="https://github.com/yourusername"
+                />
+              </div>
+
+              {/* Twitter/X */}
+              <div className="space-y-2">
+                <Label htmlFor="twitter">
+                  <span className="flex items-center gap-1">
+                    <Twitter className="h-3 w-3" />
+                    Twitter / X
+                  </span>
+                </Label>
+                <Input
+                  id="twitter"
+                  type="url"
+                  value={twitterUrl}
+                  onChange={(e) => setTwitterUrl(e.target.value)}
+                  placeholder="https://twitter.com/yourusername"
+                />
+              </div>
+            </div>
+          </div>
+
           {error && (
             <p className="text-sm text-red-600 dark:text-red-400">{error}</p>
           )}
@@ -233,7 +396,7 @@ export default function ProfilePage() {
               variant="outline"
               asChild
             >
-              <Link href="/">Cancel</Link>
+              <Link href="/dashboard">Cancel</Link>
             </Button>
           </div>
         </CardContent>

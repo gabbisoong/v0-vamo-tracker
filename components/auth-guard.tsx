@@ -4,8 +4,8 @@ import { useEffect } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import { useAuth } from "@/hooks/useAuth";
 
-// Routes that don't require authentication
-const PUBLIC_ROUTES = ["/auth", "/auth/callback"];
+// Routes that don't require authentication (handled by (public) route group)
+const PUBLIC_ROUTES = ["/signin", "/signup", "/signup/callback"];
 
 interface AuthGuardProps {
   children: React.ReactNode;
@@ -22,10 +22,10 @@ export function AuthGuard({ children }: AuthGuardProps) {
     if (!loading) {
       if (!user && !isPublicRoute) {
         // Not logged in and trying to access protected route
-        router.push("/auth");
-      } else if (user && pathname === "/auth") {
-        // Logged in but on auth page, redirect to home
-        router.push("/");
+        router.push("/signin");
+      } else if (user && (pathname === "/signin" || pathname === "/signup")) {
+        // Logged in but on auth pages, redirect to dashboard
+        router.push("/dashboard");
       }
     }
   }, [user, loading, isPublicRoute, pathname, router]);
@@ -47,8 +47,8 @@ export function AuthGuard({ children }: AuthGuardProps) {
     return null;
   }
 
-  // If logged in and on auth page, show nothing (redirect will happen)
-  if (user && pathname === "/auth") {
+  // If logged in and on auth pages, show nothing (redirect will happen)
+  if (user && (pathname === "/signin" || pathname === "/signup")) {
     return null;
   }
 

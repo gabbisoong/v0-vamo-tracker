@@ -20,8 +20,8 @@ export default function CompleteProfilePage() {
       if (authLoading) return;
 
       if (!user) {
-        // Not authenticated, redirect to auth page
-        router.replace("/auth");
+        // Not authenticated, redirect to signin page
+        router.replace("/signin");
         return;
       }
 
@@ -75,21 +75,21 @@ export default function CompleteProfilePage() {
           has_avatar: !!avatarUrl,
         });
 
-        // Redirect to home
-        router.replace("/");
+        // Redirect to dashboard
+        router.replace("/dashboard");
       } catch (err) {
         console.error("Failed to complete profile:", err);
         setError(err instanceof Error ? err.message : "Failed to complete profile setup");
 
         // Track error
         posthog.captureException(err, {
-          action: 'save admin profile',
-          routeGroup: 'admin'
+          action: 'complete profile',
+          routeGroup: 'public'
         });
 
-        // Still redirect to home after a delay even if there's an error
+        // Still redirect to dashboard after a delay even if there's an error
         setTimeout(() => {
-          router.replace("/");
+          router.replace("/dashboard");
         }, 3000);
       }
     }
