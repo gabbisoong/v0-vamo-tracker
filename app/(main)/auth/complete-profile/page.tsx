@@ -1,0 +1,107 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useAuth } from "@/hooks/useAuth";
+import { updateProfile } from "@/lib/supabase/db";
+import { uploadAvatar } from "@/lib/supabase/storage";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Loader2 } from "lucide-react";
+
+export default function CompleteProfilePage() {
+  const router = useRouter();
+  const { user, loading: authLoading } = useAuth();
+  const [status, setStatus] = useState("Setting up your profile...");
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function completeProfile() {
+      if (authLoading) return;
+
+      if (!user) {
+        // Not authenticated, redirect to auth page
+        router.replace("/auth");
+        return;
+      }
+
+      try {
+        // Get pending profile data from sessionStorage
+        const pendingName = sessionStorage.getItem("pendingName");
+        const pendingAvatar = sessionStorage.getItem("pendingAvatar");
+        const pendingAvatarName = sessionStorage.getItem("pendingAvatarName");
+        const pendingAvatarType = sessionStorage.getItem("pendingAvatarType");
+
+        // Also check user metadata for name (fallback)
+        const metadataName = (user.user_metadata as { full_name?: string } | undefined)?.full_name;
+        const nameToUse = pendingName ?? metadataName;
+
+        let avatarUrl: string | undefined;
+
+        // Upload avatar if provided
+        if (pendingAvatar && pendingAvatarName && pendingAvatarType) {
+          setStatus("Uploading your avatar...");
+
+          // Convert base64 data URL back to File
+          const response = await fetch(pendingAvatar);
+          const blob = await response.blob();
+          const file = new File([blob], pendingAvatarName, { type: pendingAvatarType });
+
+          avatarUrl = await uploadAvatar(user.id, file);
+        }
+
+        // Update profile with name and/or avatar
+        if (nameToUse || avatarUrl) {
+          setStatus("Saving your profile...");
+          await updateProfile(user.id, {
+            name: nameToUse ?? undefined,
+            avatar: avatarUrl,
+          });
+        }
+
+        // Clear sessionStorage
+        sessionStorage.removeItem("pendingName");
+        sessionStorage.removeItem("pendingAvatar");
+        sessionStorage.removeItem("pendingAvatarName");
+        sessionStorage.removeItem("pendingAvatarType");
+
+        // Redirect to home
+        router.replace("/");
+      } catch (err) {
+        console.error("Failed to complete profile:", err);
+        setError(err instanceof Error ? err.message : "Failed to complete profile setup");
+
+        // Still redirect to home after a delay even if there's an error
+        setTimeout(() => {
+          router.replace("/");
+        }, 3000);
+      }
+    }
+
+    void completeProfile();
+  }, [user, authLoading, router]);
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-b from-background to-secondary/20 p-4">
+      <Card className="w-full max-w-md">
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-full bg-emerald-100 dark:bg-emerald-900/30">
+            <Loader2 className="h-8 w-8 text-emerald-600 animate-spin" />
+          </div>
+          <CardTitle className="text-2xl font-serif">
+            {error ? "Oops!" : "Almost there..."}
+          </CardTitle>
+          <CardDescription className="text-base">
+            {error ?? status}
+          </CardDescription>
+        </CardHeader>
+        {error && (
+          <CardContent>
+            <p className="text-sm text-muted-foreground text-center">
+              Redirecting you to the app...
+            </p>
+          </CardContent>
+        )}
+      </Card>
+    </div>
+  );
+}

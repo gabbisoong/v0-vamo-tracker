@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Sparkles, Mail, ArrowRight, CheckCircle, User } from "lucide-react";
+import { Sparkles, Mail, ArrowRight, CheckCircle, User, Camera, X } from "lucide-react";
+import Image from "next/image";
 
 export default function AuthPage() {
   const { sendMagicLink } = useAuth();
@@ -15,11 +16,58 @@ export default function AuthPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [emailSent, setEmailSent] = useState(false);
+  const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      setError("Please select an image file");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setError("Image must be less than 5MB");
+      return;
+    }
+
+    setError(null);
+    setAvatarFile(file);
+    setAvatarPreview(URL.createObjectURL(file));
+
+    // Store file data in sessionStorage so it can be retrieved after auth callback
+    const reader = new FileReader();
+    reader.onload = () => {
+      sessionStorage.setItem("pendingAvatar", reader.result as string);
+      sessionStorage.setItem("pendingAvatarName", file.name);
+      sessionStorage.setItem("pendingAvatarType", file.type);
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const removeAvatar = () => {
+    setAvatarFile(null);
+    setAvatarPreview(null);
+    sessionStorage.removeItem("pendingAvatar");
+    sessionStorage.removeItem("pendingAvatarName");
+    sessionStorage.removeItem("pendingAvatarType");
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setIsLoading(true);
+
+    // Store name in sessionStorage for the callback to use
+    if (name.trim()) {
+      sessionStorage.setItem("pendingName", name.trim());
+    }
 
     const result = await sendMagicLink(email, name.trim() || undefined);
 
@@ -30,6 +78,15 @@ export default function AuthPage() {
     } else {
       setError(result.error ?? "Something went wrong. Please try again.");
     }
+  };
+
+  // Get initials for avatar placeholder
+  const getInitials = (displayName: string): string => {
+    const parts = displayName.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return displayName.charAt(0).toUpperCase() || "?";
   };
 
   if (emailSent) {
@@ -56,6 +113,7 @@ export default function AuthPage() {
                 setEmailSent(false);
                 setEmail("");
                 setName("");
+                removeAvatar();
               }}
             >
               Use a different email
@@ -80,6 +138,52 @@ export default function AuthPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-4">
+            {/* Avatar Upload (Optional) */}
+            <div className="flex flex-col items-center gap-2">
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center overflow-hidden border-2 border-border hover:border-emerald-400 transition-colors"
+                >
+                  {avatarPreview ? (
+                    <Image
+                      src={avatarPreview}
+                      alt="Avatar preview"
+                      width={80}
+                      height={80}
+                      className="object-cover w-full h-full"
+                    />
+                  ) : name ? (
+                    <span className="text-white font-semibold text-2xl">
+                      {getInitials(name)}
+                    </span>
+                  ) : (
+                    <Camera className="h-8 w-8 text-white/80" />
+                  )}
+                </button>
+                {avatarPreview && (
+                  <button
+                    type="button"
+                    onClick={removeAvatar}
+                    className="absolute -top-1 -right-1 w-6 h-6 bg-red-500 rounded-full flex items-center justify-center hover:bg-red-600 transition-colors"
+                  >
+                    <X className="h-4 w-4 text-white" />
+                  </button>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                Add a profile photo (optional)
+              </p>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handleAvatarChange}
+                className="hidden"
+              />
+            </div>
+
             <div className="space-y-2">
               <Label htmlFor="name">Your name</Label>
               <div className="relative">

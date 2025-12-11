@@ -13,12 +13,11 @@ import type {
 // PROFILES
 // =============================================================================
 
-export async function ensureProfile(userId: string): Promise<void> {
+export async function ensureProfile(userId: string, name?: string): Promise<void> {
   const { error } = await supabase
     .from("profiles")
-    // @TODO: Object literal may only specify known properties, and 'user_id' does not exist in type 'never[]'
     .upsert(
-      { user_id: userId },
+      { user_id: userId, name: name ?? "" },
       { onConflict: "user_id", ignoreDuplicates: true }
     );
 
@@ -47,9 +46,6 @@ export async function updateProfile(
 ): Promise<Profile> {
   const { data, error } = await supabase
     .from("profiles")
-    /* @TODO
-       Argument of type '{ name: string | undefined; avatar: string | undefined; updated_at: string; }' is not assignable to parameter of type 'never'.
-    */
     .update({
       name: updates.name,
       avatar: updates.avatar,
@@ -94,7 +90,6 @@ export async function updateUserStats(
   // (e.g., user created before migration was applied)
   const { data, error } = await supabase
     .from("user_stats")
-    // @TODO: Object literal may only specify known properties, and 'user_id' does not exist in type 'never[]'.
     .upsert(
       { user_id: userId, ...updates },
       { onConflict: "user_id" }
@@ -124,7 +119,7 @@ export async function getEvidence(userId: string): Promise<Evidence[]> {
     throw new Error(`Failed to fetch evidence: ${error.message}`);
   }
 
-  return data ?? [];
+  return (data ?? []) as Evidence[];
 }
 
 export async function addEvidence(
@@ -133,7 +128,6 @@ export async function addEvidence(
 ): Promise<Evidence> {
   const { data, error } = await supabase
     .from("evidence")
-    // @TODO: Object literal may only specify known properties, and 'user_id' does not exist in type 'never[]'.
     .insert({ ...evidence, user_id: userId })
     .select()
     .single();
@@ -142,7 +136,7 @@ export async function addEvidence(
     throw new Error(`Failed to add evidence: ${error.message}`);
   }
 
-  return data;
+  return data as Evidence;
 }
 
 export async function deleteEvidence(evidenceId: string): Promise<void> {
@@ -171,7 +165,7 @@ export async function getLeads(userId: string): Promise<Lead[]> {
     throw new Error(`Failed to fetch leads: ${error.message}`);
   }
 
-  return data ?? [];
+  return (data ?? []) as Lead[];
 }
 
 export async function addLead(
@@ -180,7 +174,6 @@ export async function addLead(
 ): Promise<Lead> {
   const { data, error } = await supabase
     .from("leads")
-    // @TODO: Object literal may only specify known properties, and 'user_id' does not exist in type 'never[]'.
     .insert({ ...lead, user_id: userId })
     .select()
     .single();
@@ -189,7 +182,7 @@ export async function addLead(
     throw new Error(`Failed to add lead: ${error.message}`);
   }
 
-  return data;
+  return data as Lead;
 }
 
 export async function updateLead(
@@ -198,9 +191,6 @@ export async function updateLead(
 ): Promise<Lead> {
   const { data, error } = await supabase
     .from("leads")
-    /* @TODO
-      Argument of type 'Partial<Omit<{ id?: string | undefined; user_id?: string | undefined; name?: string | undefined; relationship?: RelationshipType | undefined; reason?: string | null | undefined; stage?: StageType | undefined; created_at?: string | undefined; updated_at?: string | undefined; }, "id" | "user_id">>' is not assignable to parameter of type 'never'.
-    */
     .update(updates)
     .eq("id", leadId)
     .select()
@@ -210,7 +200,7 @@ export async function updateLead(
     throw new Error(`Failed to update lead: ${error.message}`);
   }
 
-  return data;
+  return data as Lead;
 }
 
 export async function deleteLead(leadId: string): Promise<void> {
@@ -252,7 +242,6 @@ export async function getUserReveals(userId: string): Promise<string[]> {
     throw new Error(`Failed to fetch user reveals: ${error.message}`);
   }
 
-  // @TODO: Property 'customer_id' does not exist on type 'never'.ts(2339)
   return data?.map((r) => r.customer_id) ?? [];
 }
 
@@ -262,14 +251,74 @@ export async function addReveal(
 ): Promise<void> {
   const { error } = await supabase
     .from("user_reveals")
-    // @TODO: No overload matches this call.
-    // Object literal may only specify known properties, and 'user_id' does not exist in type 'never[]'.
     .insert({ user_id: userId, customer_id: customerId });
 
   if (error) {
     // Ignore duplicate key errors (user already revealed this customer)
     if (error.code === "23505") return;
     throw new Error(`Failed to add reveal: ${error.message}`);
+  }
+}
+
+// =============================================================================
+// ADMIN: POTENTIAL CUSTOMERS CRUD
+// =============================================================================
+
+export async function getAllPotentialCustomers(): Promise<PotentialCustomer[]> {
+  const { data, error } = await supabase
+    .from("potential_customers")
+    .select("*")
+    .order("created_at", { ascending: false });
+
+  if (error) {
+    throw new Error(`Failed to fetch potential customers: ${error.message}`);
+  }
+
+  return data ?? [];
+}
+
+export async function addPotentialCustomer(
+  customer: Omit<InsertTables<"potential_customers">, "id">
+): Promise<PotentialCustomer> {
+  const { data, error } = await supabase
+    .from("potential_customers")
+    .insert(customer)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to add potential customer: ${error.message}`);
+  }
+
+  return data;
+}
+
+export async function updatePotentialCustomer(
+  customerId: string,
+  updates: Partial<Omit<UpdateTables<"potential_customers">, "id">>
+): Promise<PotentialCustomer> {
+  const { data, error } = await supabase
+    .from("potential_customers")
+    .update(updates)
+    .eq("id", customerId)
+    .select()
+    .single();
+
+  if (error) {
+    throw new Error(`Failed to update potential customer: ${error.message}`);
+  }
+
+  return data;
+}
+
+export async function deletePotentialCustomer(customerId: string): Promise<void> {
+  const { error } = await supabase
+    .from("potential_customers")
+    .delete()
+    .eq("id", customerId);
+
+  if (error) {
+    throw new Error(`Failed to delete potential customer: ${error.message}`);
   }
 }
 

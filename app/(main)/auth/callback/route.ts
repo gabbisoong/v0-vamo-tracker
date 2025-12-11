@@ -23,6 +23,6 @@ export async function GET(request: NextRequest) {
     }
   }
 
-  // Redirect to the home page after successful auth
-  return NextResponse.redirect(new URL("/", requestUrl.origin));
+  // Redirect to the complete-profile page to handle name/avatar sync
+  return NextResponse.redirect(new URL("/auth/complete-profile", requestUrl.origin));
 }
