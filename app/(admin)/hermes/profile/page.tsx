@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import UserInfoCard from "@/app/(admin)/hermes/components/user-profile/UserInfoCard";
 import UserMetaCard from "@/app/(admin)/hermes/components/user-profile/UserMetaCard";
+import { useSidebar } from "@/app/(admin)/hermes/context/SidebarContext";
 import AppSidebar from "@/app/(admin)/hermes/layout/AppSidebar";
 import Backdrop from "@/app/(admin)/hermes/layout/Backdrop";
-import { useSidebar } from "@/app/(admin)/hermes/context/SidebarContext";
 import { getAdminProfile, type AdminProfile } from "@/lib/supabase/admin";
 import { supabase } from "@/lib/supabase/client";
+import posthog from "posthog-js";
+import { useEffect, useState } from "react";
 
 export default function Profile() {
   const [profile, setProfile] = useState<AdminProfile | null>(null);
@@ -37,6 +38,11 @@ export default function Profile() {
         setProfile(adminProfile);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load profile");
+        posthog.captureException(err, {
+          action: 'load admin profile data',
+          route: 'lead-management',
+          routeGroup: 'admin',
+        })
       } finally {
         setLoading(false);
       }

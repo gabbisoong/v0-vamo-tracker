@@ -42,13 +42,14 @@ export async function getProfile(userId: string): Promise<Profile | null> {
 
 export async function updateProfile(
   userId: string,
-  updates: { name?: string; avatar?: string }
+  updates: { name?: string; avatar?: string; phone?: string }
 ): Promise<Profile> {
   const { data, error } = await supabase
     .from("profiles")
     .update({
       name: updates.name,
       avatar: updates.avatar,
+      phone: updates.phone,
       updated_at: new Date().toISOString(),
     })
     .eq("user_id", userId)

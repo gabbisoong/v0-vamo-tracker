@@ -5,6 +5,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { useAppStore } from "@/lib/store"
 import { Calendar, Lock, Sparkles, TrendingUp, Users } from "lucide-react"
 import { useEffect, useState } from "react"
+import posthog from "posthog-js"
 
 const ONBOARDING_SCREENS = [
   {
@@ -63,6 +64,11 @@ export function OnboardingModal() {
       setCurrentScreen((prev) => prev + 1)
     } else {
       completeOnboarding()
+
+      // Track onboarding completion
+      posthog.capture("onboarding_completed", {
+        screens_viewed: ONBOARDING_SCREENS.length,
+      })
     }
   }
 

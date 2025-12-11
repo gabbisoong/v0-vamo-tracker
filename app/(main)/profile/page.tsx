@@ -1,17 +1,18 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import Image from "next/image";
-import { ArrowLeft, Camera } from "lucide-react";
-import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
 import { getProfile, updateProfile } from "@/lib/supabase/db";
 import { uploadAvatar } from "@/lib/supabase/storage";
 import type { Profile } from "@/lib/supabase/types";
+import { ArrowLeft, Camera } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
+import posthog from "posthog-js";
+import { useEffect, useRef, useState } from "react";
 
 export default function ProfilePage() {
   const { user } = useAuth();
@@ -38,6 +39,11 @@ export default function ProfilePage() {
         setName(data?.name ?? "");
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load profile");
+        posthog.captureException(error, {
+          action: 'load profile',
+          route: 'profile',
+          routeGroup: 'main'
+        })
       } finally {
         setLoading(false);
       }
@@ -89,10 +95,23 @@ export default function ProfilePage() {
       setAvatarPreview(null);
       setSuccess(true);
 
+      // Track profile updated event
+      posthog.capture("profile_updated", {
+        updated_name: !!name,
+        updated_avatar: !!avatarFile,
+      });
+
       // Clear success message after 3 seconds
       setTimeout(() => setSuccess(false), 3000);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save profile");
+
+      posthog.captureException(error, {
+        action: 'update profile',
+        route: 'profile',
+        routeGroup: 'main',
+        user
+      })
     } finally {
       setSaving(false);
     }

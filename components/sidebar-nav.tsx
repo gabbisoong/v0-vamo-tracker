@@ -8,6 +8,7 @@ import { BookOpen, Home, Library, LogOut, Search, Settings, Users } from "lucide
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import posthog from "posthog-js";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CountdownTimer } from "./countdown-timer";
 import { PineappleCounter } from "./pineapple-counter";
@@ -43,8 +44,13 @@ export function SidebarNav() {
       try {
         const data = await getProfile(user.id);
         setProfile(data);
-      } catch {
+      } catch (err) {
         // Silently fail - profile may not exist yet
+        posthog.captureException(err, {
+          action: 'load profile',
+          component: 'sidebar-nav',
+          routeGroup: 'main'
+        })
       }
     }
     void loadProfile();
@@ -68,6 +74,11 @@ export function SidebarNav() {
       await signOut();
     } catch (error) {
       console.error("Failed to sign out:", error);
+      posthog.captureException(error, {
+          action: 'sign out',
+          component: 'sidebar-nav',
+          routeGroup: 'main'
+        })
     } finally {
       setIsSigningOut(false);
       setIsDropdownOpen(false);

@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/useAuth"
 import { useAppStore } from "@/lib/store"
 import { uploadEvidenceImage } from "@/lib/supabase/storage"
 import { Camera, FileText, ImageIcon, Lightbulb, LinkIcon, Loader2, Upload } from "lucide-react"
+import posthog from "posthog-js"
 import { useState } from "react"
 
 const evidenceTypes = [
@@ -60,6 +61,14 @@ export default function DiaryPage() {
           description: error instanceof Error ? error.message : "Failed to upload image",
           variant: "destructive",
         })
+        posthog.captureException(error, {
+          action: 'submit diary entry',
+          route: 'lead-management',
+          routeGroup: 'main',
+          user,
+          type: selectedType,
+          content,
+        })
         setIsUploading(false)
         return
       }
@@ -71,6 +80,14 @@ export default function DiaryPage() {
         type: selectedType,
         content: evidenceContent,
         date: today, // "YYYY-MM-DD" format using local date
+      })
+
+      // Track evidence submission
+      posthog.capture("evidence_submitted", {
+        evidence_type: selectedType,
+        is_first_today: !wasAlreadyCompleted,
+        has_image: !!imageFile,
+        content_length: evidenceContent.length,
       })
 
       if (!wasAlreadyCompleted) {
@@ -93,6 +110,15 @@ export default function DiaryPage() {
         title: "Error",
         description: "Failed to save evidence. Please try again.",
         variant: "destructive",
+      })
+
+      posthog.captureException(error, {
+        action: 'submit diary entry',
+        route: 'lead-management',
+        routeGroup: 'main',
+        user,
+        type: selectedType,
+        content,
       })
     }
   }

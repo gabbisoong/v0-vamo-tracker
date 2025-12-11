@@ -17,6 +17,7 @@ import { Textarea } from "@/components/ui/textarea"
 import { useAppStore, type Lead } from "@/lib/store"
 import { CheckCircle2, Plus, Trophy } from "lucide-react"
 import { useMemo, useState } from "react"
+import posthog from "posthog-js"
 
 const relationshipLabels = {
   "know-well": "Know them well",
@@ -106,9 +107,27 @@ export default function LeadsPage() {
     if (!formData.name.trim()) return
 
     if (editingLead) {
+      // Track lead stage update if stage changed
+      if (editingLead.stage !== formData.stage) {
+        posthog.capture("lead_stage_updated", {
+          lead_name: formData.name,
+          previous_stage: editingLead.stage,
+          new_stage: formData.stage,
+          relationship_type: formData.relationship,
+          is_secured: formData.stage === "secured",
+          is_lost: formData.stage === "did-not-close",
+        })
+      }
       updateLead(editingLead.id, formData)
     } else {
       addLead(formData)
+
+      // Track lead added event
+      posthog.capture("lead_added", {
+        relationship_type: formData.relationship,
+        initial_stage: formData.stage,
+        has_reason: !!formData.reason.trim(),
+      })
     }
 
     setFormData({
@@ -206,6 +225,13 @@ export default function LeadsPage() {
               <Button
                 size="lg"
                 className="w-full bg-gradient-to-r from-yellow-500 to-amber-500 hover:from-yellow-600 hover:to-amber-600 text-white font-bold text-lg shadow-xl"
+                onClick={() => {
+                  posthog.capture("reward_claim_attempted", {
+                    secured_customers_count: securedLeads.length,
+                    total_leads_count: leads.length,
+                    win_rate: statistics.winRate,
+                  })
+                }}
               >
                 SUBMIT TO GET $100K REWARD
               </Button>
@@ -342,7 +368,20 @@ export default function LeadsPage() {
                   <div className="col-span-3" onClick={(e) => e.stopPropagation()}>
                     <Select
                       value={lead.stage}
-                      onValueChange={(value) => updateLead(lead.id, { stage: value as Lead["stage"] })}
+                      onValueChange={(value) => {
+                        const newStage = value as Lead["stage"]
+                        if (lead.stage !== newStage) {
+                          posthog.capture("lead_stage_updated", {
+                            lead_name: lead.name,
+                            previous_stage: lead.stage,
+                            new_stage: newStage,
+                            relationship_type: lead.relationship,
+                            is_secured: newStage === "secured",
+                            is_lost: newStage === "did-not-close",
+                          })
+                        }
+                        updateLead(lead.id, { stage: newStage })
+                      }}
                     >
                       <SelectTrigger className="h-9">
                         <SelectValue />

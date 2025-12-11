@@ -1,10 +1,24 @@
 "use client"
 
+import { useRef } from "react"
 import { useAppStore } from "@/lib/store"
 import { RevealCustomerTile } from "@/components/reveal-customer-tile"
+import posthog from "posthog-js"
 
 export default function FindCustomersPage() {
   const { findCustomersUnlocked, potentialCustomers, streak } = useAppStore()
+  const hasTrackedPageView = useRef(false)
+
+  // Track page view only once when unlocked (using ref to avoid useEffect)
+  if (findCustomersUnlocked && !hasTrackedPageView.current) {
+    hasTrackedPageView.current = true
+    const revealedCount = potentialCustomers.filter((c) => c.revealed).length
+    posthog.capture("find_customers_page_viewed", {
+      total_potential_customers: potentialCustomers.length,
+      revealed_customers_count: revealedCount,
+      current_streak: streak,
+    })
+  }
 
   if (!findCustomersUnlocked) {
     return (

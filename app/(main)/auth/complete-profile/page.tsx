@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
 import { updateProfile } from "@/lib/supabase/db";
 import { uploadAvatar } from "@/lib/supabase/storage";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Loader2 } from "lucide-react";
+import { useRouter } from "next/navigation";
+import posthog from "posthog-js";
+import { useEffect, useState } from "react";
 
 export default function CompleteProfilePage() {
   const router = useRouter();
@@ -27,6 +28,7 @@ export default function CompleteProfilePage() {
       try {
         // Get pending profile data from sessionStorage
         const pendingName = sessionStorage.getItem("pendingName");
+        const pendingPhone = sessionStorage.getItem("pendingPhone");
         const pendingAvatar = sessionStorage.getItem("pendingAvatar");
         const pendingAvatarName = sessionStorage.getItem("pendingAvatarName");
         const pendingAvatarType = sessionStorage.getItem("pendingAvatarType");
@@ -49,26 +51,41 @@ export default function CompleteProfilePage() {
           avatarUrl = await uploadAvatar(user.id, file);
         }
 
-        // Update profile with name and/or avatar
-        if (nameToUse || avatarUrl) {
+        // Update profile with name, phone, and/or avatar
+        if (nameToUse || pendingPhone || avatarUrl) {
           setStatus("Saving your profile...");
           await updateProfile(user.id, {
             name: nameToUse ?? undefined,
+            phone: pendingPhone ?? undefined,
             avatar: avatarUrl,
           });
         }
 
         // Clear sessionStorage
         sessionStorage.removeItem("pendingName");
+        sessionStorage.removeItem("pendingPhone");
         sessionStorage.removeItem("pendingAvatar");
         sessionStorage.removeItem("pendingAvatarName");
         sessionStorage.removeItem("pendingAvatarType");
+
+        // Track profile completion event
+        posthog.capture("profile_completed", {
+          has_name: !!nameToUse,
+          has_phone: !!pendingPhone,
+          has_avatar: !!avatarUrl,
+        });
 
         // Redirect to home
         router.replace("/");
       } catch (err) {
         console.error("Failed to complete profile:", err);
         setError(err instanceof Error ? err.message : "Failed to complete profile setup");
+
+        // Track error
+        posthog.captureException(err, {
+          action: 'save admin profile',
+          routeGroup: 'admin'
+        });
 
         // Still redirect to home after a delay even if there's an error
         setTimeout(() => {

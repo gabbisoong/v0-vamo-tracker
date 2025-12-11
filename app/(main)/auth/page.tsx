@@ -6,13 +6,15 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Sparkles, Mail, ArrowRight, CheckCircle, User, Camera, X } from "lucide-react";
+import { Sparkles, Mail, ArrowRight, CheckCircle, User, Camera, X, Phone } from "lucide-react";
 import Image from "next/image";
+import posthog from "posthog-js";
 
 export default function AuthPage() {
   const { sendMagicLink } = useAuth();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [emailSent, setEmailSent] = useState(false);
@@ -64,9 +66,12 @@ export default function AuthPage() {
     setError(null);
     setIsLoading(true);
 
-    // Store name in sessionStorage for the callback to use
+    // Store name and phone in sessionStorage for the callback to use
     if (name.trim()) {
       sessionStorage.setItem("pendingName", name.trim());
+    }
+    if (phone.trim()) {
+      sessionStorage.setItem("pendingPhone", phone.trim());
     }
 
     const result = await sendMagicLink(email, name.trim() || undefined);
@@ -75,8 +80,18 @@ export default function AuthPage() {
 
     if (result.success) {
       setEmailSent(true);
+
+      // Track magic link sent event
+      posthog.capture("magic_link_sent", {
+        has_name: !!name.trim(),
+        has_phone: !!phone.trim(),
+        has_avatar: !!avatarFile,
+      });
     } else {
       setError(result.error ?? "Something went wrong. Please try again.");
+
+      // Track error
+      posthog.captureException(new Error(result.error ?? "Magic link send failed"));
     }
   };
 
@@ -113,6 +128,7 @@ export default function AuthPage() {
                 setEmailSent(false);
                 setEmail("");
                 setName("");
+                setPhone("");
                 removeAvatar();
               }}
             >
@@ -194,6 +210,22 @@ export default function AuthPage() {
                   placeholder="Alex Chen"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
+                  className="pl-10"
+                  disabled={isLoading}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="phone">Phone number <span className="text-muted-foreground">(optional)</span></Label>
+              <div className="relative">
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Input
+                  id="phone"
+                  type="tel"
+                  placeholder="+1 (555) 123-4567"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
                   className="pl-10"
                   disabled={isLoading}
                 />

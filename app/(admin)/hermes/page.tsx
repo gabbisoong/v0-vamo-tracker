@@ -19,6 +19,7 @@ import {
   type PipelineStats,
   type UserRow
 } from "@/lib/supabase/admin";
+import posthog from "posthog-js";
 import { useEffect, useState } from "react";
 
 function StatCard({
@@ -124,6 +125,9 @@ export default function AdminDashboard() {
         setPipeline(p);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load data");
+        posthog.captureException(err, {
+          description: 'Admin unable to load platform stats',
+        })
       } finally {
         setLoading(false);
       }

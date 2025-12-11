@@ -1,0 +1,62 @@
+[
+  {
+    "event_name": "magic_link_sent",
+    "event_description": "User requested a magic link to sign in",
+    "file_path": "app/(main)/auth/page.tsx"
+  },
+  {
+    "event_name": "profile_completed",
+    "event_description": "User completed their profile setup after initial sign up (includes name and optional avatar)",
+    "file_path": "app/(main)/auth/complete-profile/page.tsx"
+  },
+  {
+    "event_name": "evidence_submitted",
+    "event_description": "User submitted evidence to their daily diary (key conversion event for engagement)",
+    "file_path": "app/(main)/diary/page.tsx"
+  },
+  {
+    "event_name": "lead_added",
+    "event_description": "User added a new lead to their CRM pipeline",
+    "file_path": "app/(main)/leads/page.tsx"
+  },
+  {
+    "event_name": "lead_stage_updated",
+    "event_description": "User updated the stage of a lead in their pipeline (e.g., from discovery to demo)",
+    "file_path": "app/(main)/leads/page.tsx"
+  },
+  {
+    "event_name": "customer_revealed",
+    "event_description": "User spent pineapples to reveal a hidden potential customer",
+    "file_path": "components/reveal-customer-tile.tsx"
+  },
+  {
+    "event_name": "customer_added_to_leads",
+    "event_description": "User added a revealed potential customer to their leads pipeline",
+    "file_path": "components/reveal-customer-tile.tsx"
+  },
+  {
+    "event_name": "onboarding_completed",
+    "event_description": "User completed the onboarding flow and started their challenge",
+    "file_path": "components/onboarding-modal.tsx"
+  },
+  {
+    "event_name": "profile_updated",
+    "event_description": "User updated their profile information (name or avatar)",
+    "file_path": "app/(main)/profile/page.tsx"
+  },
+  {
+    "event_name": "find_customers_unlocked",
+    "event_description": "User unlocked the Find Customers feature by achieving a 10-day streak",
+    "file_path": "lib/store.ts"
+  },
+  {
+    "event_name": "reward_claim_attempted",
+    "event_description": "User clicked the button to submit for $100K reward after securing 10 customers",
+    "file_path": "app/(main)/leads/page.tsx"
+  },
+  {
+    "event_name": "find_customers_page_viewed",
+    "event_description": "User viewed the Find Customers page (top of customer discovery funnel)",
+    "file_path": "app/(main)/find-customers/page.tsx"
+  }
+]

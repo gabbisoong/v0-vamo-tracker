@@ -25,13 +25,13 @@
   - Ensure no DB errors
   - Subtract the correct # of 🍍
 
-## Fix db.ts and types.ts [In-flight, need to test/verify]
+## Fix db.ts and types.ts [DONE]
 
 - Fix the comments marked with // @TODO in `lib/supabase/db.ts`
   - the @TODO comment is placed before the line where the error occurs
 - Update types.ts to be accurate to all other updates
 
-## Add to /hermes
+## Add to /hermes [DONE]
 
 - Add more functionality to the admin dashboard
 - Admin should be able to CRUD potential customers (can reference the CRUD UI for leads in (main))
@@ -49,21 +49,25 @@
 - Only seems to display 1 day (the first circle)
 - Need to update the logic to actually check the user's entry dates (from the last 30 days) and
 
-## Bug Pass
+## Bug Pass [DONE]
 
 - Check for bugs in the (main) route
 - Document them here
 
-## Supabase Updates
+### Bug Fixes Applied:
+- `components/reveal-customer-tile.tsx`: Fixed `handleReveal` to properly `await` the async `revealCustomer` function (was not awaiting the Promise, causing race conditions)
+
+## Supabase Updates [DONE]
 
 - [x] Add a name field to `profiles` (if not done already in migrations) - Already exists
-- [ ] Sync `name` from signup to `profiles.name` - Currently stored as `full_name` in auth metadata but NOT synced to `profiles.name`
-- [ ] (Nice-to-have) Capture optional user phone during signup - add `phone` field to profiles
+- [x] Sync `name` from signup to `profiles.name` - Implemented via `/auth/complete-profile` page
+- [x] (Nice-to-have) Capture optional user phone during signup - Added `phone` field to profiles via migration
 
-## Signup Flow Fix
+## Signup Flow Fix [DONE]
 
-- [ ] Auth page stores name as `full_name` in user metadata, but DB field is `profiles.name`
-- [ ] Auth callback needs to sync the name from metadata to the profile record
+- [x] Auth page stores name as `full_name` in user metadata, but DB field is `profiles.name`
+- [x] Auth callback needs to sync the name from metadata to the profile record
+- Implemented via `/auth/complete-profile` page that retrieves pending data from sessionStorage after OAuth callback
 
 ## Signup/Signin
 
@@ -127,6 +131,8 @@ Idea is to send a notif to every admin when users:
 ## Files Created
 
 - `app/(main)/profile/page.tsx` - User profile edit page for main route group
+- `app/(main)/auth/complete-profile/page.tsx` - Post-auth page that syncs name/avatar from sessionStorage to Supabase
+- `app/(admin)/hermes/lead-management/page.tsx` - Admin CRUD page for managing potential customers
 
 ## Files Modified
 
@@ -169,7 +175,45 @@ Idea is to send a notif to every admin when users:
 - Now loads user profile for avatar display
 - Added dropdown menu (drop-up) when clicking avatar area
 - Menu includes "Edit Profile" link and "Sign out" option
-- Shows actual avatar if available, otherwise gradient with User icon
+- Shows actual avatar if available, otherwise Google-style initials
+
+### `components/reveal-customer-tile.tsx`
+
+- Fixed `handleReveal` to properly await async `revealCustomer` call
+
+### `app/(main)/auth/page.tsx`
+
+- Added optional avatar upload during signup
+- Stores avatar/name in sessionStorage for post-auth sync
+
+### `app/(main)/auth/callback/route.ts`
+
+- Now redirects to `/auth/complete-profile` instead of `/`
+
+### `app/(admin)/hermes/layout/AppSidebar.tsx`
+
+- Added "Lead Management" nav item linking to `/hermes/lead-management`
+
+### `lib/supabase/db.ts`
+
+- Added `ensureProfile(userId, name?)` - accepts optional name param
+- Added admin CRUD functions for potential_customers:
+  - `getAllPotentialCustomers()` - fetches all (including templates)
+  - `addPotentialCustomer(customer)`
+  - `updatePotentialCustomer(customerId, updates)`
+  - `deletePotentialCustomer(customerId)`
+
+### `lib/supabase/types.ts`
+
+- Regenerated from linked Supabase project with accurate table types
+- Added `phone` field to profiles type
+
+## Supabase Migrations
+
+### `supabase/migrations/20251210181611_add_phone_to_profiles.sql`
+
+- Adds optional `phone` column to `profiles` table
+- **Requires `yarn supabase db push` to apply**
 
 ## Supabase Requirements
 

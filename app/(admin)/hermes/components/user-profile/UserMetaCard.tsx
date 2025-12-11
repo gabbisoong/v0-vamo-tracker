@@ -2,6 +2,7 @@
 import { updateAdminProfile, type AdminProfile } from "@/lib/supabase/admin";
 import { uploadAvatar } from "@/lib/supabase/storage";
 import Image from "next/image";
+import posthog from "posthog-js";
 import React, { useRef, useState } from "react";
 import { useModal } from "../../hooks/useModal";
 import Input from "../form/input/InputField";
@@ -72,6 +73,12 @@ export default function UserMetaCard({ profile, email, onProfileUpdate }: UserMe
       closeModal();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save profile");
+      posthog.captureException(err, {
+        email,
+        profile,
+        routeGroup: 'admin',
+        component: 'UserMetaCard'
+      })
     } finally {
       setSaving(false);
     }

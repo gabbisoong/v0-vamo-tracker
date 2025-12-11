@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useState, useContext, createContext } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { User } from "@supabase/supabase-js";
+import posthog from "posthog-js";
+import { createContext, useContext, useEffect, useState } from "react";
 
 interface AuthContextType {
   user: User | null;
@@ -33,8 +34,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
           const hoursSinceCreation = (now.getTime() - createdAt.getTime()) / (1000 * 60 * 60);
           setIsNewUser(hoursSinceCreation < 24);
         }
-      } catch {
+      } catch (err) {
         // Silently handle errors in production
+        posthog.captureException(err, {
+          action: 'authenticate user',
+          route: 'useAuth',
+          routeGroup: 'main',
+          user,
+          isNewUser,
+        })
       } finally {
         setLoading(false);
       }
@@ -55,6 +63,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
           const hoursSinceCreation = (now.getTime() - createdAt.getTime()) / (1000 * 60 * 60);
           setIsNewUser(hoursSinceCreation < 24);
         }
+
+        // Identify user in PostHog
+        posthog.identify(session.user.id, {
+          email: session.user.email,
+          name: session.user.user_metadata?.full_name,
+        });
+      }
+
+      if (event === 'SIGNED_OUT') {
+        // Reset PostHog on sign out
+        posthog.reset();
       }
     });
 
@@ -82,6 +101,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }): React
       return { success: true };
     } catch (err) {
       const message = err instanceof Error ? err.message : 'An unexpected error occurred';
+
+      posthog.captureException(err, {
+        action: 'send magic link',
+        route: 'useAuth',
+        routeGroup: 'main'
+      })
+
       return { success: false, error: message };
     }
   };

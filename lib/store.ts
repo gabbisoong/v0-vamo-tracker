@@ -1,16 +1,16 @@
 "use client";
 
-import { create } from "zustand";
 import * as db from "@/lib/supabase/db";
 import type {
   Evidence as DbEvidence,
   Lead as DbLead,
   PotentialCustomer as DbPotentialCustomer,
-  UserStats,
   EvidenceType,
   RelationshipType,
-  StageType,
+  StageType
 } from "@/lib/supabase/types";
+import posthog from "posthog-js";
+import { create } from "zustand";
 
 // =============================================================================
 // TYPES
@@ -202,6 +202,9 @@ export const useAppStore = create<AppState>()((set, get) => ({
       });
     } catch (error) {
       console.error("Failed to initialize store:", error);
+
+      posthog.captureException(error);
+
       set({ isLoading: false, isInitialized: true });
     }
   },
@@ -242,6 +245,16 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
       // Update local state
       const newEvidence = mapDbEvidenceToEvidence(dbEvidence);
+
+      // Track find_customers_unlocked if this is the first time
+      if (findCustomersUnlocked && !state.findCustomersUnlocked) {
+        posthog.capture("find_customers_unlocked", {
+          streak_at_unlock: newStreak,
+          total_evidence_count: state.evidence.length + 1,
+          pineapples_at_unlock: newPineapples,
+        });
+      }
+
       set((s) => ({
         evidence: [newEvidence, ...s.evidence],
         lastCommitDate: today,
@@ -252,6 +265,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       }));
     } catch (error) {
       console.error("Failed to add evidence:", error);
+      posthog.captureException(error);
       throw error;
     }
   },
@@ -274,6 +288,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       }));
     } catch (error) {
       console.error("Failed to add lead:", error);
+      posthog.captureException(error);
       throw error;
     }
   },
@@ -292,6 +307,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       }));
     } catch (error) {
       console.error("Failed to update lead:", error);
+      posthog.captureException(error);
       throw error;
     }
   },
@@ -314,6 +330,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       });
     } catch (error) {
       console.error("Failed to unlock Reddit page:", error);
+      posthog.captureException(error);
       throw error;
     }
   },
@@ -365,6 +382,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       return true;
     } catch (error) {
       console.error("Failed to reveal customer:", error);
+      posthog.captureException(error);
       return false;
     }
   },
@@ -390,6 +408,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
         }));
       } catch (error) {
         console.error("Failed to add customer to leads:", error);
+        posthog.captureException(error);
         throw error;
       }
     }
@@ -407,6 +426,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       set({ hasSeenOnboarding: true });
     } catch (error) {
       console.error("Failed to complete onboarding:", error);
+      posthog.captureException(error);
       throw error;
     }
   },
@@ -433,6 +453,7 @@ export const useAppStore = create<AppState>()((set, get) => ({
       set({ hasSeenOnboarding: false });
     } catch (error) {
       console.error("Failed to reopen onboarding:", error);
+      posthog.captureException(error);
       throw error;
     }
   },

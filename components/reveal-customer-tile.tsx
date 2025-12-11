@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { useAppStore, type PotentialCustomer } from "@/lib/store"
 import { Eye, UserPlus, Sparkles } from "lucide-react"
 import { useToast } from "@/hooks/use-toast"
+import posthog from "posthog-js"
 
 interface RevealCustomerTileProps {
   customer: PotentialCustomer
@@ -17,14 +18,21 @@ export function RevealCustomerTile({ customer }: RevealCustomerTileProps) {
   const [showReward, setShowReward] = useState(false)
   const REVEAL_COST = 15
 
-  const handleReveal = () => {
-    const success = revealCustomer(customer.id)
+  const handleReveal = async () => {
+    const success = await revealCustomer(customer.id)
     if (success) {
       setShowReward(true)
       setTimeout(() => setShowReward(false), 2000)
       toast({
         title: "Customer Revealed!",
         description: `You discovered ${customer.name} as a potential lead.`,
+      })
+
+      // Track customer revealed event
+      posthog.capture("customer_revealed", {
+        customer_name: customer.name,
+        pineapples_spent: REVEAL_COST,
+        remaining_pineapples: pineapples - REVEAL_COST,
       })
     }
   }
@@ -34,6 +42,12 @@ export function RevealCustomerTile({ customer }: RevealCustomerTileProps) {
     toast({
       title: "Added to Leads",
       description: `${customer.name} has been added to your Leads CRM.`,
+    })
+
+    // Track customer added to leads event
+    posthog.capture("customer_added_to_leads", {
+      customer_name: customer.name,
+      customer_background: customer.background,
     })
   }
 

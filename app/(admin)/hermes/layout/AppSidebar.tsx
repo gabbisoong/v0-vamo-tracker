@@ -33,6 +33,11 @@ const navItems: NavItem[] = [
   },
   {
     icon: <PlaceholderIcon />,
+    name: "Lead Management",
+    path: "/hermes/lead-management",
+  },
+  {
+    icon: <PlaceholderIcon />,
     name: "User Profile",
     path: "/hermes/profile",
   },
