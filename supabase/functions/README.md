@@ -46,6 +46,14 @@ functions/
     └── deno.json     # Deno configuration
 ```
 
+## Backing Up the Database
+
+**DO THIS OFTEN**
+
+```shell
+yarn supabase db dump -f backup.sql # or any filename ending in .sql
+```
+
 ## Local Development
 
 ### Push/Pull DB migrations
