@@ -4,8 +4,8 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent } from "@/components/ui/dialog"
 import { useAppStore } from "@/lib/store"
 import { Calendar, Lock, Sparkles, TrendingUp, Users } from "lucide-react"
-import { useEffect, useState } from "react"
 import posthog from "posthog-js"
+import { useEffect, useState } from "react"
 
 const ONBOARDING_SCREENS = [
   {
@@ -65,7 +65,6 @@ export function OnboardingModal() {
     } else {
       completeOnboarding()
 
-      // Track onboarding completion
       posthog.capture("onboarding_completed", {
         screens_viewed: ONBOARDING_SCREENS.length,
       })

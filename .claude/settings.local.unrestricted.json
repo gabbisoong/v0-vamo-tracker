@@ -1,0 +1,29 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(grep:*)",
+      "Bash(npx supabase login)",
+      "Bash(npx supabase functions deploy:*)",
+      "Bash(mkdir:*)",
+      "Bash(grep:*)",
+      "Bash(npx eslint:*)",
+      "Bash(npx supabase functions:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(find:*)",
+      "Bash(npx tsc:*)",
+      "Bash(npx supabase db diff:*)",
+      "Bash(yarn supabase db diff:*)",
+      "Bash(yarn supabase db pull:*)",
+      "Bash(yarn supabase db push:*)",
+      "Bash(yarn supabase migration new:*)",
+      "Bash(npx supabase migration new:*)",
+      "Bash(yarn supabase db dump:*)",
+      "Bash(npx supabase db dump:*)",
+      "Bash(yarn supabase migration:*)",
+      "Bash(yarn supabase gen types:*)",
+      "Bash(npx supabase gen types:*)",
+      "Bash(echo:*)"
+    ]
+  }
+}

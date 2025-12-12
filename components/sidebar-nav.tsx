@@ -1,10 +1,11 @@
 "use client";
 
 import { useAuth } from "@/hooks/useAuth";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import { useAppStore } from "@/lib/store";
 import { getProfile } from "@/lib/supabase/db";
 import type { Profile } from "@/lib/supabase/types";
-import { BookOpen, Home, Library, LogOut, Search, Settings, Users, UsersRound } from "lucide-react";
+import { BookOpen, Building2, Home, Library, LogOut, Search, Settings, Users, UsersRound } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -28,6 +29,7 @@ export function SidebarNav() {
   const router = useRouter();
   const { findCustomersUnlocked, checkAndUpdateStreak, isInitialized, reset } = useAppStore();
   const { user, signOut } = useAuth();
+  const { workspace, isOwner } = useWorkspace();
   const [isSigningOut, setIsSigningOut] = useState(false);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -108,12 +110,28 @@ export function SidebarNav() {
 
   return (
     <aside className="fixed left-0 top-0 h-screen w-64 bg-card border-r border-border flex flex-col">
-      {/* Logo */}
+      {/* Logo & Workspace */}
       <div className="p-6 border-b border-border">
         <Link href="/dashboard" className="text-3xl font-bold font-serif text-foreground">
           Vamo
         </Link>
         <p className="text-xs text-muted-foreground mt-1">100 Days to $100K</p>
+
+        {workspace && (
+          <div className="mt-4 flex items-center gap-2">
+            <Building2 className="h-4 w-4 text-muted-foreground flex-shrink-0" />
+            <span className="text-sm text-foreground truncate">{workspace.name}</span>
+            {isOwner && (
+              <Link
+                href="/workspace/settings"
+                className="ml-auto p-1 text-muted-foreground hover:text-foreground transition-colors"
+                title="Workspace Settings"
+              >
+                <Settings className="h-4 w-4" />
+              </Link>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Navigation Links */}

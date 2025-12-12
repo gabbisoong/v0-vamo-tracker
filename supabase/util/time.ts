@@ -1,11 +1,11 @@
-import posthog from "posthog-js";
-
 interface LocalTimeArgs {
   date?: Date;
   timezone?: string;
   options?: Partial<Intl.DateTimeFormatOptions>;
 }
 
+// Copy of `lib/utils.ts#formatLocalTime`, minus the PostHog error capture
+// Supabase will automatically log the warning on failure
 export const formatLocalTime = (args: LocalTimeArgs): string => {
   const {
     date = new Date(),
@@ -24,9 +24,6 @@ export const formatLocalTime = (args: LocalTimeArgs): string => {
   } catch (error) {
     if (error instanceof RangeError) {
       console.warn(`Formatting failed: ${error.message}`);
-      posthog.captureException(error, {
-        args
-      });
     }
 
     return "";

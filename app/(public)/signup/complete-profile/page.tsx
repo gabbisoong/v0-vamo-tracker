@@ -2,7 +2,7 @@
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useAuth } from "@/hooks/useAuth";
-import { updateProfile } from "@/lib/supabase/db";
+import { updateProfile, acceptWorkspaceInvitation } from "@/lib/supabase/db";
 import { uploadAvatar } from "@/lib/supabase/storage";
 import { Loader2 } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -61,18 +61,37 @@ export default function CompleteProfilePage() {
           });
         }
 
+        // Handle pending invitation (for existing users clicking invite link)
+        const pendingInviteToken = sessionStorage.getItem("pendingInviteToken");
+        if (pendingInviteToken) {
+          setStatus("Joining workspace...");
+          try {
+            const result = await acceptWorkspaceInvitation(pendingInviteToken, user.id);
+            posthog.capture("workspace_invitation_accepted", {
+              workspace_id: result.workspace.id,
+              workspace_name: result.workspace.name,
+            });
+          } catch (inviteErr) {
+            // Invitation might already be accepted by the DB trigger for new users
+            // or might be invalid - either way, continue to dashboard
+            console.warn("Could not accept invitation:", inviteErr);
+          }
+        }
+
         // Clear sessionStorage
         sessionStorage.removeItem("pendingName");
         sessionStorage.removeItem("pendingPhone");
         sessionStorage.removeItem("pendingAvatar");
         sessionStorage.removeItem("pendingAvatarName");
         sessionStorage.removeItem("pendingAvatarType");
+        sessionStorage.removeItem("pendingInviteToken");
 
         // Track profile completion event
         posthog.capture("profile_completed", {
           has_name: !!nameToUse,
           has_phone: !!pendingPhone,
           has_avatar: !!avatarUrl,
+          had_invite: !!pendingInviteToken,
         });
 
         // Redirect to dashboard

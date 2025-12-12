@@ -46,6 +46,9 @@ interface AppState {
   isLoading: boolean;
   isInitialized: boolean;
 
+  // Workspace
+  workspaceId: string | null;
+
   // Challenge data
   startDate: number | null;
   streak: number;
@@ -68,7 +71,8 @@ interface AppState {
   hasSeenOnboarding: boolean;
 
   // Actions
-  initialize: (userId: string) => Promise<void>;
+  initialize: (userId: string, workspaceId?: string | null) => Promise<void>;
+  setWorkspaceId: (workspaceId: string | null) => void;
   reset: () => void;
   addEvidence: (evidence: Omit<Evidence, "id" | "timestamp">) => Promise<void>;
   addLead: (lead: Omit<Lead, "id">) => Promise<void>;
@@ -139,6 +143,7 @@ const initialState = {
   userId: null,
   isLoading: false,
   isInitialized: false,
+  workspaceId: null,
   startDate: null,
   streak: 0,
   lastCommitDate: null,
@@ -159,8 +164,8 @@ const initialState = {
 export const useAppStore = create<AppState>()((set, get) => ({
   ...initialState,
 
-  initialize: async (userId: string) => {
-    set({ isLoading: true, userId });
+  initialize: async (userId: string, workspaceId?: string | null) => {
+    set({ isLoading: true, userId, workspaceId: workspaceId ?? null });
 
     try {
       let data = await db.fetchAllUserData(userId);
@@ -213,6 +218,10 @@ export const useAppStore = create<AppState>()((set, get) => ({
     set(initialState);
   },
 
+  setWorkspaceId: (workspaceId: string | null) => {
+    set({ workspaceId });
+  },
+
   addEvidence: async (evidence) => {
     const state = get();
     if (!state.userId) return;
@@ -228,12 +237,16 @@ export const useAppStore = create<AppState>()((set, get) => ({
     const findCustomersUnlocked = newStreak >= 10 || state.findCustomersUnlocked;
 
     try {
-      // Add evidence to database
-      const dbEvidence = await db.addEvidence(state.userId, {
-        type: evidence.type,
-        content: evidence.content,
-        date: evidence.date,
-      });
+      // Add evidence to database (with workspace_id if available)
+      const dbEvidence = await db.addEvidence(
+        state.userId,
+        {
+          type: evidence.type,
+          content: evidence.content,
+          date: evidence.date,
+        },
+        state.workspaceId
+      );
 
       // Update user stats in database
       await db.updateUserStats(state.userId, {
@@ -275,12 +288,16 @@ export const useAppStore = create<AppState>()((set, get) => ({
     if (!state.userId) return;
 
     try {
-      const dbLead = await db.addLead(state.userId, {
-        name: lead.name,
-        relationship: lead.relationship,
-        reason: lead.reason,
-        stage: lead.stage,
-      });
+      const dbLead = await db.addLead(
+        state.userId,
+        {
+          name: lead.name,
+          relationship: lead.relationship,
+          reason: lead.reason,
+          stage: lead.stage,
+        },
+        state.workspaceId
+      );
 
       const newLead = mapDbLeadToLead(dbLead);
       set((s) => ({
@@ -412,12 +429,16 @@ export const useAppStore = create<AppState>()((set, get) => ({
 
     if (customer && customer.revealed) {
       try {
-        const dbLead = await db.addLead(state.userId, {
-          name: customer.name,
-          relationship: "dont-know",
-          reason: customer.reason,
-          stage: "setup-call",
-        });
+        const dbLead = await db.addLead(
+          state.userId,
+          {
+            name: customer.name,
+            relationship: "dont-know",
+            reason: customer.reason,
+            stage: "setup-call",
+          },
+          state.workspaceId
+        );
 
         const newLead = mapDbLeadToLead(dbLead);
         set((s) => ({

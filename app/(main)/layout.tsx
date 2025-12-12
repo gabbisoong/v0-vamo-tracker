@@ -6,6 +6,7 @@ import { HelpButton } from "@/components/help-button";
 import { OnboardingModal } from "@/components/onboarding-modal";
 import { SidebarNav } from "@/components/sidebar-nav";
 import { Toaster } from "@/components/ui/toaster";
+import { WorkspaceProvider } from "@/hooks/useWorkspace";
 
 export default function MainLayout({
   children,
@@ -14,13 +15,15 @@ export default function MainLayout({
 }) {
   return (
     <AuthGuard>
-      <AppInitializer>
-        <SidebarNav />
-        <main className="ml-64">{children}</main>
-        <Toaster />
-        <HelpButton />
-        <OnboardingModal />
-      </AppInitializer>
+      <WorkspaceProvider>
+        <AppInitializer>
+          <SidebarNav />
+          <main className="ml-64">{children}</main>
+          <Toaster />
+          <HelpButton />
+          <OnboardingModal />
+        </AppInitializer>
+      </WorkspaceProvider>
     </AuthGuard>
   );
 }

@@ -1,14 +1,13 @@
 "use client";
 
+import { InviteMemberModal } from "@/components/invite-member-modal";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { useToast } from "@/hooks/use-toast";
-import { getAllProfiles } from "@/lib/supabase/db";
+import { useWorkspace } from "@/hooks/useWorkspace";
 import type { Profile } from "@/lib/supabase/types";
 import { formatLocalTime } from "@/lib/utils";
-import { Github, Linkedin, Mail, MapPin, Twitter, UserPlus } from "lucide-react";
+import { Crown, Github, Linkedin, Mail, MapPin, Twitter, UserPlus } from "lucide-react";
 import Image from "next/image";
-import posthog from "posthog-js";
 import { useEffect, useState } from "react";
 
 
@@ -23,11 +22,10 @@ function getInitials(name: string): string {
 
 interface TeamMemberCardProps {
   profile: Profile;
+  isWorkspaceOwner?: boolean;
 }
 
-
-
-function TeamMemberCard({ profile }: TeamMemberCardProps) {
+function TeamMemberCard({ profile, isWorkspaceOwner }: TeamMemberCardProps) {
   const setCurrentTime = () => formatLocalTime({
     timezone: profile.timezone ?? undefined
   })
@@ -67,9 +65,17 @@ function TeamMemberCard({ profile }: TeamMemberCardProps) {
 
           {/* Info */}
           <div className="flex-1 min-w-0">
-            <h3 className="font-semibold text-lg text-foreground truncate">
-              {profile.name}
-            </h3>
+            <div className="flex items-center gap-2">
+              <h3 className="font-semibold text-lg text-foreground truncate">
+                {profile.name}
+              </h3>
+              {isWorkspaceOwner && (
+                <Crown
+                  // title="Workspace Owner"
+                  className="h-4 w-4 text-amber-500 flex-shrink-0"
+                />
+              )}
+            </div>
             {profile.role && (
               <p className="text-sm text-muted-foreground">{profile.role}</p>
             )}
@@ -165,38 +171,16 @@ function TeamMemberCard({ profile }: TeamMemberCardProps) {
 }
 
 export default function TeamPage() {
-  const [profiles, setProfiles] = useState<Profile[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const { toast } = useToast();
+  const { workspace, members, isOwner, loading, error } = useWorkspace();
+  const [inviteModalOpen, setInviteModalOpen] = useState(false);
 
-  const handleInvite = () => {
-    toast({
-      title: "Coming soon!",
-      description: "Team invitations will be available in a future update.",
-    });
-  };
+  // Get profiles from workspace members
+  const profiles = members
+    .filter((m) => m.profiles?.name)
+    .map((m) => m.profiles as Profile);
 
-  useEffect(() => {
-    async function loadProfiles() {
-      try {
-        const data = await getAllProfiles();
-        setProfiles(data);
-      } catch (err) {
-        const message = err instanceof Error ? err.message : "Failed to load team";
-        setError(message);
-        posthog.captureException(err, {
-          action: "load team profiles",
-          route: "team",
-          routeGroup: "main",
-        });
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    void loadProfiles();
-  }, []);
+  // Find the workspace owner's user_id for marking with crown
+  const ownerUserId = members.find((m) => m.role === "owner")?.user_id;
 
   if (loading) {
     return (
@@ -222,16 +206,18 @@ export default function TeamPage() {
         <div>
           <h1 className="text-3xl font-bold font-serif text-foreground">Team</h1>
           <p className="text-muted-foreground mt-1">
-            Meet the founders building the future
+            {workspace?.name ?? "Your workspace"} team members
           </p>
         </div>
-        <Button
-          onClick={handleInvite}
-          className="bg-emerald-600 hover:bg-emerald-700 gap-2"
-        >
-          <UserPlus className="h-4 w-4" />
-          Invite team member
-        </Button>
+        {isOwner && (
+          <Button
+            onClick={() => setInviteModalOpen(true)}
+            className="bg-emerald-600 hover:bg-emerald-700 gap-2"
+          >
+            <UserPlus className="h-4 w-4" />
+            Invite team member
+          </Button>
+        )}
       </div>
 
       {profiles.length === 0 ? (
@@ -244,10 +230,19 @@ export default function TeamPage() {
       ) : (
         <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
           {profiles.map((profile) => (
-            <TeamMemberCard key={profile.id} profile={profile} />
+            <TeamMemberCard
+              key={profile.id}
+              profile={profile}
+              isWorkspaceOwner={profile.user_id === ownerUserId}
+            />
           ))}
         </div>
       )}
+
+      <InviteMemberModal
+        open={inviteModalOpen}
+        onOpenChange={setInviteModalOpen}
+      />
     </div>
   );
 }
