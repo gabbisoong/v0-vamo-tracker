@@ -1,6 +1,5 @@
 "use client"
 import { ThemeToggleButton } from "@/app/(admin)/hermes/components/common/ThemeToggleButton";
-import NotificationDropdown from "@/app/(admin)/hermes/components/header/NotificationDropdown";
 import UserDropdown from "@/app/(admin)/hermes/components/header/UserDropdown";
 import { useSidebar } from "@/app/(admin)/hermes/context/SidebarContext";
 import Image from "next/image";
@@ -165,8 +164,8 @@ const AppHeader: React.FC = () => {
             <ThemeToggleButton />
             {/* <!-- Dark Mode Toggler --> */}
 
-           <NotificationDropdown />
-            {/* <!-- Notification Menu Area --> */}
+            {/* @TODO: add notification system */}
+            {/* <NotificationDropdown /> */}
           </div>
           {/* <!-- User Area --> */}
           <UserDropdown />
