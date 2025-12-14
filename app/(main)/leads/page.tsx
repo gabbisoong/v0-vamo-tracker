@@ -19,6 +19,7 @@ import { useWorkspace } from "@/hooks/useWorkspace"
 import { useAppStore, type Lead } from "@/lib/store"
 import { getWorkspaceLeads, type LeadWithOwner } from "@/lib/supabase/db"
 import type { Lead as DbLead } from "@/lib/supabase/types"
+import { calculateConversionPercentage } from "@/lib/utils"
 import { CheckCircle2, Loader2, Plus, Trophy, Users, User } from "lucide-react"
 import { useMemo, useState, useEffect } from "react"
 import posthog from "posthog-js"
@@ -143,17 +144,6 @@ export default function LeadsPage() {
           : 0,
     }
 
-    const relationshipConversion: Record<string, number> = {}
-    const relationshipTypes: Lead["relationship"][] = ["know-well", "talked-once", "dont-know"]
-    relationshipTypes.forEach((rel) => {
-      const leadsWithRelationship = leads.filter((l) => l.relationship === rel)
-      const securedWithRelationship = leadsWithRelationship.filter((l) => l.stage === "secured").length
-      relationshipConversion[rel] =
-        leadsWithRelationship.length > 0
-          ? Math.round((securedWithRelationship / leadsWithRelationship.length) * 100)
-          : 0
-    })
-
     const stageDistribution: Record<string, number> = {}
     const stageTypes: Lead["stage"][] = ["setup-call", "discovery", "demo", "pricing", "secured", "did-not-close"]
     stageTypes.forEach((stage) => {
@@ -166,7 +156,6 @@ export default function LeadsPage() {
       overallConversionRate,
       goalProgress,
       relationshipBreakdown,
-      relationshipConversion,
       stageDistribution,
     }
   }, [leads])
@@ -538,19 +527,24 @@ export default function LeadsPage() {
                     </div>
 
                     <div className="col-span-1 text-right">
-                      <span
-                        className={`text-sm font-semibold ${
-                          statistics.relationshipConversion[lead.relationship] >= 70
-                            ? "text-emerald-600"
-                            : statistics.relationshipConversion[lead.relationship] >= 40
-                              ? "text-yellow-600"
-                              : statistics.relationshipConversion[lead.relationship] >= 20
-                                ? "text-orange-600"
-                                : "text-red-600"
-                        }`}
-                      >
-                        {statistics.relationshipConversion[lead.relationship]}%
-                      </span>
+                      {(() => {
+                        const conversionPct = calculateConversionPercentage(lead.stage, lead.relationship)
+                        return (
+                          <span
+                            className={`text-sm font-semibold ${
+                              conversionPct >= 70
+                                ? "text-emerald-600"
+                                : conversionPct >= 40
+                                  ? "text-yellow-600"
+                                  : conversionPct >= 20
+                                    ? "text-orange-600"
+                                    : "text-red-600"
+                            }`}
+                          >
+                            {conversionPct}%
+                          </span>
+                        )
+                      })()}
                     </div>
                   </div>
                 )
